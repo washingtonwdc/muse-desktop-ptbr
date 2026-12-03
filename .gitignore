@@ -1,0 +1,8 @@
+node_modules/
+*.asar
+*.asar.bak
+*.asar.new
+*.asar.ui
+.DS_Store
+Thumbs.db
+*.log

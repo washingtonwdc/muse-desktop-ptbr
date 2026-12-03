@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Muse - Bloqueio de Tela</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-base: #0f1117;
+    --bg-card: rgba(24, 27, 36, 0.9);
+    --border-card: rgba(255, 255, 255, 0.09);
+    --text-primary: #f0f2f8;
+    --text-secondary: #9098aa;
+    --text-muted: #646c80;
+    --text-danger: #ff6b6b;
+    --accent: #4f6bff;
+    --accent-hover: #3d58f5;
+    --input-bg: rgba(13, 15, 21, 0.78);
+    --input-border: rgba(255, 255, 255, 0.12);
+  }
+  body {
+    background: radial-gradient(circle at 50% 24%, #1b2033 0%, #0b0d13 100%);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+    padding: 16px;
+  }
+  .ui-icon {
+    flex-shrink: 0;
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .lock-card {
+    width: 100%;
+    max-width: 368px;
+    padding: 32px 28px 26px;
+    background: var(--bg-card);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-card);
+    border-radius: 16px;
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    text-align: center;
+    animation: fadeIn 0.28s ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .icon-wrapper {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    background: rgba(79, 107, 255, 0.14);
+    border: 1px solid rgba(79, 107, 255, 0.34);
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #849dff;
+    box-shadow: 0 8px 24px rgba(79, 107, 255, 0.22);
+  }
+  .icon-wrapper svg {
+    width: 30px;
+    height: 30px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    margin-bottom: 6px;
+  }
+  p.subtitle {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 22px;
+    line-height: 1.45;
+  }
+  .form-group {
+    position: relative;
+    margin-bottom: 14px;
+  }
+  .pwd-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 42px 0 14px;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+  .pwd-input[type="password"] {
+    letter-spacing: 2px;
+  }
+  .pwd-input::placeholder {
+    letter-spacing: normal;
+    color: #5b6377;
+  }
+  .pwd-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79, 107, 255, 0.24);
+  }
+  .pwd-input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .toggle-vis {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .toggle-vis:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+  }
+  .toggle-vis:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .shake {
+    animation: shakeAnim 0.4s ease-in-out;
+  }
+  @keyframes shakeAnim {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+  }
+  .btn-unlock {
+    width: 100%;
+    height: 44px;
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-unlock:hover:not(:disabled) {
+    background: var(--accent-hover);
+    box-shadow: 0 6px 16px rgba(79, 107, 255, 0.36);
+  }
+  .btn-unlock:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn-unlock:disabled {
+    background: #282d3d;
+    border-color: transparent;
+    color: #6a7182;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .msg-error {
+    font-size: 12px;
+    color: var(--text-danger);
+    margin-top: 12px;
+    min-height: 18px;
+    line-height: 1.4;
+  }
+  .footer-hint {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.45;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 6px;
+    text-align: left;
+  }
+  .footer-hint svg {
+    margin-top: 2px;
+    color: #707a94;
+  }
+</style>
+</head>
+<body>
+
+<div class="lock-card" id="lockCard">
+  <div class="icon-wrapper">
+    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      <circle cx="12" cy="16.5" r="1"/>
+    </svg>
+  </div>
+  <h1 id="titleText">Muse Bloqueado</h1>
+  <p class="subtitle" id="subtitleText">Digite a senha de desbloqueio para retomar o acesso</p>
+
+  <div class="form-group">
+    <input type="password" class="pwd-input" id="passwordInput" placeholder="Digite a senha de desbloqueio" autocomplete="off" autofocus>
+    <button type="button" class="toggle-vis" id="btnTogglePwd" aria-label="Mostrar ou ocultar senha" title="Mostrar ou ocultar senha">
+      <svg id="iconEyeOpen" class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+      <svg id="iconEyeOff" class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+        <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/>
+        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/>
+        <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/>
+        <path d="m2 2 20 20"/>
+      </svg>
+    </button>
+  </div>
+
+  <button class="btn-unlock" id="btnUnlock">
+    <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+      <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+    </svg>
+    <span id="btnText">Desbloquear</span>
+  </button>
+
+  <div class="msg-error" id="msgError"></div>
+
+  <div class="footer-hint">
+    <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+    </svg>
+    <span id="footerHint">Várias tentativas incorretas seguidas ativarão o bloqueio temporário contra força bruta</span>
+  </div>
+</div>
+
+<script>
+  const I18N = {
+    'pt-BR': {
+      title: 'Muse Bloqueado',
+      subtitle: 'Digite a senha de desbloqueio para retomar o acesso',
+      placeholder: 'Digite a senha de desbloqueio',
+      btn: 'Desbloquear',
+      invalidPwd: (left) => `Senha incorreta. Restam ${left} tentativa(s)`,
+      lockout: (sec) => `Muitas tentativas incorretas. Tente novamente em ${sec}s`,
+      footer: 'Várias tentativas incorretas seguidas ativarão o bloqueio temporário contra força bruta',
+      emptyPwd: 'Digite a senha de desbloqueio',
+    },
+    'zh-CN': {
+      title: 'Muse 已锁定',
+      subtitle: '请输入解锁密码以恢复访问',
+      placeholder: '输入解锁密码',
+      btn: '解锁界面',
+      invalidPwd: (left) => `密码错误，还剩 ${left} 次尝试机会`,
+      lockout: (sec) => `尝试次数过多，请等待 ${sec} 秒后重试`,
+      footer: '连续多次错误将触发防暴力破解冷却锁定',
+      emptyPwd: '请输入解锁密码',
+    },
+    en: {
+      title: 'Muse is Locked',
+      subtitle: 'Enter master password to resume access',
+      placeholder: 'Enter unlock password',
+      btn: 'Unlock Client',
+      invalidPwd: (left) => `Invalid password. ${left} attempts remaining`,
+      lockout: (sec) => `Too many failed attempts. Try again in ${sec}s`,
+      footer: 'Repeated failures will trigger brute-force lockout delay',
+      emptyPwd: 'Password cannot be empty',
+    }
+  };
+
+  let currentLocale = 'pt-BR';
+  let lockoutTimer = null;
+  let remainingSeconds = 0;
+
+  const card = document.getElementById('lockCard');
+  const pwdInput = document.getElementById('passwordInput');
+  const btnUnlock = document.getElementById('btnUnlock');
+  const msgError = document.getElementById('msgError');
+  const titleText = document.getElementById('titleText');
+  const subtitleText = document.getElementById('subtitleText');
+  const btnText = document.getElementById('btnText');
+  const footerHint = document.getElementById('footerHint');
+  const btnTogglePwd = document.getElementById('btnTogglePwd');
+  const iconEyeOpen = document.getElementById('iconEyeOpen');
+  const iconEyeOff = document.getElementById('iconEyeOff');
+
+  if (btnTogglePwd) {
+    btnTogglePwd.addEventListener('click', () => {
+      const showing = pwdInput.type === 'text';
+      pwdInput.type = showing ? 'password' : 'text';
+      if (iconEyeOpen) iconEyeOpen.style.display = showing ? '' : 'none';
+      if (iconEyeOff) iconEyeOff.style.display = showing ? 'none' : '';
+      pwdInput.focus();
+    });
+  }
+
+  function applyI18n(loc) {
+    currentLocale = (loc === 'zh-CN' || loc === 'en' || loc === 'pt-BR') ? loc : 'pt-BR';
+    const t = I18N[currentLocale];
+    titleText.textContent = t.title;
+    subtitleText.textContent = t.subtitle;
+    pwdInput.placeholder = t.placeholder;
+    btnText.textContent = t.btn;
+    footerHint.textContent = t.footer;
+  }
+
+  function startLockoutCountdown(seconds) {
+    remainingSeconds = seconds;
+    pwdInput.disabled = true;
+    btnUnlock.disabled = true;
+    const t = I18N[currentLocale];
+    msgError.textContent = t.lockout(remainingSeconds);
+
+    if (lockoutTimer) clearInterval(lockoutTimer);
+    lockoutTimer = setInterval(() => {
+      remainingSeconds -= 1;
+      if (remainingSeconds <= 0) {
+        clearInterval(lockoutTimer);
+        lockoutTimer = null;
+        pwdInput.disabled = false;
+        btnUnlock.disabled = false;
+        msgError.textContent = '';
+        pwdInput.focus();
+      } else {
+        msgError.textContent = t.lockout(remainingSeconds);
+      }
+    }, 1000);
+  }
+
+  async function handleUnlock() {
+    if (pwdInput.disabled) return;
+    const pwd = pwdInput.value;
+    const t = I18N[currentLocale];
+    if (!pwd) {
+      msgError.textContent = t.emptyPwd;
+      shake();
+      return;
+    }
+
+    btnUnlock.disabled = true;
+    try {
+      const res = await window.lockAPI.unlock(pwd);
+      if (res && res.ok) {
+        msgError.textContent = '';
+        pwdInput.value = '';
+      } else if (res && res.error === 'lockout') {
+        startLockoutCountdown(res.remainingSec || 30);
+        shake();
+      } else {
+        const left = (res && typeof res.attemptsLeft === 'number') ? res.attemptsLeft : 0;
+        msgError.textContent = t.invalidPwd(left);
+        shake();
+        pwdInput.select();
+        pwdInput.focus();
+      }
+    } catch (e) {
+      msgError.textContent = String(e && e.message || e);
+    } finally {
+      if (remainingSeconds <= 0) {
+        btnUnlock.disabled = false;
+      }
+    }
+  }
+
+  function shake() {
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+  }
+
+  btnUnlock.addEventListener('click', handleUnlock);
+  pwdInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      handleUnlock();
+    }
+  });
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    try {
+      if (window.lockAPI && window.lockAPI.getLocale) {
+        const loc = await window.lockAPI.getLocale();
+        applyI18n(loc);
+      }
+      if (window.lockAPI && window.lockAPI.getStatus) {
+        const st = await window.lockAPI.getStatus();
+        if (st && st.lockoutRemainingSec > 0) {
+          startLockoutCountdown(st.lockoutRemainingSec);
+        }
+      }
+    } catch {}
+    pwdInput.focus();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Diagnóstico de Conexão - Muse</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 25%, #151925 0%, #0b0d12 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #e2e8f0;
+    user-select: none;
+  }
+  .ui-icon {
+    flex-shrink: 0;
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .card {
+    width: 492px; max-width: 92vw;
+    background: #161922;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+    text-align: center;
+  }
+  .icon-wrap {
+    width: 64px; height: 64px;
+    margin: 0 auto 20px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    color: #f87171;
+    box-shadow: 0 8px 24px rgba(239, 68, 68, 0.16);
+    animation: pulse 2.2s infinite ease-in-out;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.92; }
+    50% { transform: scale(1.04); opacity: 1; }
+  }
+  h1 {
+    font-size: 20px; font-weight: 700; margin: 0 0 8px; color: #f8fafc;
+    letter-spacing: -0.2px;
+  }
+  .desc {
+    font-size: 13.5px; color: #94a3b8; line-height: 1.55; margin: 0 0 20px;
+  }
+  .info-box {
+    background: #0f1118;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: left;
+    font-size: 12px;
+    color: #cbd5e1;
+    margin-bottom: 22px;
+  }
+  .info-row {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px;
+  }
+  .info-row:last-child { margin-bottom: 0; }
+  .info-label { color: #64748b; flex-shrink: 0; }
+  .info-value { font-family: Consolas, monospace; color: #f87171; font-weight: 600; text-align: right; }
+  .suggestion {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, 0.08);
+    color: #38bdf8; font-size: 12px; line-height: 1.5;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .suggestion .ui-icon {
+    margin-top: 2px;
+  }
+  .suggestion.warn { color: #fbbf24; }
+  .suggestion.timeout { color: #fb923c; }
+  .actions {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .btn {
+    width: 100%; padding: 11px 16px;
+    border: 1px solid transparent; border-radius: 10px;
+    font-size: 13.5px; font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn-primary {
+    background: #10b981; color: #fff;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+  }
+  .btn-primary:hover {
+    background: #059669;
+    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.36);
+  }
+  .btn-secondary {
+    background: #1e2433; color: #e2e8f0; border-color: rgba(255, 255, 255, 0.1);
+  }
+  .btn-secondary:hover {
+    background: #283145; border-color: rgba(255, 255, 255, 0.2);
+  }
+  .countdown {
+    margin-top: 18px; font-size: 12px; color: #64748b;
+  }
+  .countdown span { color: #94a3b8; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="icon-wrap">
+    <svg class="ui-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 20h.01"/>
+      <path d="M8.5 16.429a5 5 0 0 1 7 0"/>
+      <path d="M5 12.859a10 10 0 0 1 5.17-2.69"/>
+      <path d="M19 12.859a10 10 0 0 0-2.007-1.523"/>
+      <path d="M2 8.82a15 15 0 0 1 4.177-2.643"/>
+      <path d="M22 8.82a15 15 0 0 0-11.288-3.764"/>
+      <path d="m2 2 20 20"/>
+    </svg>
+  </div>
+  <h1>Falha na Conexão de Rede</h1>
+  <p class="desc">Não foi possível estabelecer uma conexão segura com o site de destino. Isso geralmente ocorre quando a porta do proxy local não está em execução ou houve mudança na rede.</p>
+
+  <div class="info-box">
+    <div class="info-row">
+      <span class="info-label">Endereço de destino:</span>
+      <span id="target-url" style="color:#e2e8f0; word-break:break-all; text-align:right;">https://muse.ai</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Código do erro:</span>
+      <span class="info-value" id="error-code">ERR_CONNECTION_CLOSED</span>
+    </div>
+    <div class="suggestion" id="suggestion-text">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/>
+        <path d="M9 18h6"/>
+        <path d="M10 22h4"/>
+      </svg>
+      <span>Dica: Se você estiver usando o modo TUN do Clash Verge, clique em [Alternar para Proxy do Sistema Adaptativo] abaixo para restaurar o acesso automaticamente.</span>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="btn-self-heal">
+      <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>
+      </svg>
+      <span>Alternar para [Proxy do Sistema Adaptativo] e tentar novamente</span>
+    </button>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-secondary" id="btn-retry" style="flex:1;">
+        <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+          <path d="M21 3v5h-5"/>
+          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+          <path d="M8 16H3v5"/>
+        </svg>
+        <span>Tentar novamente</span>
+      </button>
+      <button class="btn btn-secondary" id="btn-open-proxy" style="flex:1;">
+        <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span>Configurações de Rede</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="countdown" id="countdown-text">
+    Tentando novamente automaticamente em <span id="sec-count">10</span> segundos… (clique em qualquer lugar para pausar)
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const errCode = params.get('err') || 'ERR_CONNECTION_FAILED';
+const errDesc = params.get('desc') || '';
+let targetUrl = params.get('url') || 'https://muse.ai';
+
+// 防御性校验：若传入非内部站点域名，强制兜底回退为官方主站
+try {
+  const u = new URL(targetUrl);
+  const host = u.hostname.toLowerCase();
+  if (!host.endsWith('muse.ai') && !host.endsWith('meta.ai') && !host.endsWith('meta.com')) {
+    targetUrl = 'https://muse.ai';
+  }
+} catch {
+  targetUrl = 'https://muse.ai';
+}
+
+document.getElementById('target-url').textContent = targetUrl;
+document.getElementById('error-code').textContent = `[${errCode}] ${errDesc || ''}`;
+
+const ICON_ALERT = '<svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+const ICON_CLOCK = '<svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+
+const suggestionEl = document.getElementById('suggestion-text');
+if (String(errCode).includes('-130') || String(errDesc).includes('PROXY')) {
+  suggestionEl.classList.add('warn');
+  suggestionEl.innerHTML = ICON_ALERT + '<span><strong>Erro na configuração de proxy manual</strong>: não foi possível conectar à porta de proxy configurada. Clique no botão verde acima para alternar para [Proxy do Sistema Adaptativo / Modo TUN] e recuperar a conexão.</span>';
+} else if (String(errCode).includes('-7') || String(errDesc).includes('TIMED_OUT')) {
+  suggestionEl.classList.add('timeout');
+  suggestionEl.innerHTML = ICON_CLOCK + '<span><strong>Tempo limite de conexão esgotado</strong>: o servidor de destino demorou para responder. Se estiver usando proxy local, verifique se o aplicativo de proxy está em execução.</span>';
+}
+
+let countdown = 10;
+let timer = null;
+const secCount = document.getElementById('sec-count');
+const countdownText = document.getElementById('countdown-text');
+
+function tick() {
+  countdown--;
+  if (countdown <= 0) {
+    clearInterval(timer);
+    retry();
+  } else {
+    secCount.textContent = countdown;
+  }
+}
+timer = setInterval(tick, 1000);
+
+window.addEventListener('click', (e) => {
+  if (!e.target.closest('button')) {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+      countdownText.textContent = 'Reconexão automática pausada. Clique em um dos botões acima quando desejar.';
+    }
+  }
+});
+
+function retry() {
+  window.location.href = targetUrl;
+}
+
+document.getElementById('btn-retry').onclick = () => retry();
+
+document.getElementById('btn-self-heal').onclick = async () => {
+  if (window.offlineAPI && window.offlineAPI.selfHealToSystem) {
+    try {
+      await window.offlineAPI.selfHealToSystem();
+    } catch {}
+  }
+  retry();
+};
+
+document.getElementById('btn-open-proxy').onclick = () => {
+  if (window.offlineAPI && window.offlineAPI.openProxySettings) {
+    window.offlineAPI.openProxySettings();
+  }
+};
+</script>
+</body>
+</html>

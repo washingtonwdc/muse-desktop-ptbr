@@ -1,0 +1,3896 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Configurações e Atalhos</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg-main: #14161c;
+    --bg-card: #1b1e26;
+    --bg-card-sel: #1f2435;
+    --bg-subtle: #161921;
+    --bg-inset: #111319;
+    --bg-hover: #242834;
+    --border-color: #252934;
+    --border-card: #2a2f3d;
+    --border-hover: #475066;
+    --text-main: #e9ecf4;
+    --text-muted: #9aa2b4;
+    --text-dim: #7f8799;
+    --accent: #3b5bfd;
+    --accent-hover: #2e4ef0;
+    --accent-light: #7ea5ff;
+    --accent-soft: rgba(59, 91, 253, 0.16);
+    --key-bg: #222631;
+    --key-border: #383e4e;
+    --key-text: #dde2ee;
+    --toggle-off-bg: #2c3140;
+    --toggle-off-border: #3d4458;
+    --toggle-thumb: #ffffff;
+    --danger: #ff8f8f;
+    --danger-border: rgba(255, 143, 143, 0.32);
+    --ok: #6ee7b7;
+    --scroll-track: #14161c;
+    --scroll-thumb: #2e3342;
+    --scroll-thumb-hover: #434a5e;
+  }
+  body[data-theme="light"] {
+    --bg-main: #f4f6fa;
+    --bg-card: #ffffff;
+    --bg-card-sel: #eef3ff;
+    --bg-subtle: #f7f9fc;
+    --bg-inset: #f1f4f9;
+    --bg-hover: #eaeef6;
+    --border-color: #e2e6ef;
+    --border-card: #dce1ec;
+    --border-hover: #b8c2d6;
+    --text-main: #181d2a;
+    --text-muted: #566074;
+    --text-dim: #6f7a8f;
+    --accent: #2b59ff;
+    --accent-hover: #1e47e6;
+    --accent-light: #2b59ff;
+    --accent-soft: rgba(43, 89, 255, 0.1);
+    --key-bg: #f8fafd;
+    --key-border: #cbd4e3;
+    --key-text: #253047;
+    --toggle-off-bg: #cbd4e1;
+    --toggle-off-border: #b6c2d4;
+    --toggle-thumb: #ffffff;
+    --danger: #dc2626;
+    --danger-border: rgba(220, 38, 38, 0.32);
+    --ok: #059669;
+    --scroll-track: #f4f6fa;
+    --scroll-thumb: #cbd4e1;
+    --scroll-thumb-hover: #9aa7bd;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--scroll-track); }
+  ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; border: 2px solid var(--scroll-track); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+  body {
+    margin: 0; padding: 16px 20px 22px;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg-main); color: var(--text-main);
+    user-select: none;
+    overflow-y: auto;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+  .ui-icon {
+    flex-shrink: 0;
+    display: inline-block;
+    vertical-align: middle;
+  }
+  /* Window Header */
+  .win-header {
+    display: flex; align-items: center; gap: 11px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+  }
+  .win-brand-badge {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(59, 91, 253, 0.35);
+    color: var(--accent-light);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .win-header-text { min-width: 0; }
+  .win-title {
+    font-size: 14.5px; font-weight: 700; color: var(--text-main);
+    letter-spacing: -0.1px; line-height: 1.25;
+  }
+  .win-subtitle {
+    font-size: 11.5px; color: var(--text-dim); margin-top: 1px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex; gap: 5px; border-bottom: 1px solid var(--border-color);
+    padding-bottom: 10px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: transparent; border: 1px solid transparent; color: var(--text-muted);
+    padding: 6px 10px; font-size: 12.5px; font-weight: 600;
+    border-radius: 8px; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .tab-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+  .tab-btn.active {
+    background: var(--accent-soft);
+    border-color: rgba(59, 91, 253, 0.32);
+    color: var(--accent-light);
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; color: var(--text-main); }
+  .hint { margin: 0 0 14px; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+
+  /* Hotkey Rows & Keycaps */
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 9px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: 9px;
+    margin-bottom: 7px;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .row:hover { border-color: var(--border-hover); }
+  .row .name {
+    font-size: 13px; color: var(--text-main);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .row .name .ui-icon { color: var(--text-dim); }
+  .key {
+    min-width: 176px; text-align: center;
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; font-weight: 600;
+    background: var(--key-bg); color: var(--key-text);
+    border: 1px solid var(--key-border);
+    border-bottom-width: 2px;
+    border-radius: 7px;
+    padding: 6px 12px; cursor: pointer;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  }
+  .key:hover { border-color: var(--accent-light); }
+  .key:active { transform: translateY(1px); }
+  .key.capturing {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-light);
+    box-shadow: 0 0 0 3px rgba(59, 91, 253, 0.25);
+    animation: keyPulse 1.1s infinite ease-in-out;
+  }
+  @keyframes keyPulse {
+    50% { box-shadow: 0 0 0 5px rgba(59, 91, 253, 0.12); }
+  }
+
+  /* Buttons */
+  .actions { display: flex; gap: 10px; margin-top: 16px; }
+  button.action {
+    flex: 1; padding: 8px 12px; font-size: 12.5px; font-weight: 600;
+    border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--key-border);
+    background: var(--bg-hover); color: var(--text-main);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  }
+  button.action:hover:not(:disabled) {
+    border-color: var(--border-hover);
+    background: var(--bg-card-sel);
+  }
+  button.action:active:not(:disabled) { transform: translateY(1px); }
+  button.action.primary {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+  }
+  button.action.primary:hover:not(:disabled) {
+    background: var(--accent-hover); border-color: var(--accent-hover);
+    box-shadow: 0 4px 12px rgba(59, 91, 253, 0.3);
+  }
+  button.action.danger {
+    color: var(--danger);
+    border-color: var(--danger-border);
+  }
+  button.action.danger:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: var(--danger);
+  }
+  button.action:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+  #msg { margin-top: 10px; font-size: 12px; min-height: 18px; }
+  #msg.ok { color: var(--ok); }
+  #msg.err { color: var(--danger); }
+
+  /* Section Titles */
+  .section-title {
+    font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.6px; color: var(--accent-light); margin: 16px 0 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* Cards & Rows */
+  .auto-card {
+    background: var(--bg-card); border: 1px solid var(--border-card);
+    border-radius: 10px; padding: 11px 14px; margin-bottom: 10px;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .auto-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 0; border-bottom: 1px solid var(--border-color); font-size: 12.5px;
+  }
+  .auto-row:last-child { border-bottom: none; }
+  .auto-row span.sub { font-size: 11px; color: var(--text-dim); display: block; margin-top: 2px; line-height: 1.4; }
+
+  .sub-panel {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-card);
+    border-radius: 8px;
+  }
+  .inset-box {
+    background: var(--bg-inset);
+    border: 1px solid var(--border-card);
+    border-radius: 8px;
+  }
+
+  /* Modern Pill Toggle Switch (Pure CSS) */
+  .toggle-switch {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--toggle-off-bg);
+    border: 1px solid var(--toggle-off-border);
+    cursor: pointer;
+    flex-shrink: 0;
+    outline: none;
+    margin: 0;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .toggle-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--toggle-thumb);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .toggle-switch:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .toggle-switch:checked::after {
+    transform: translateX(16px);
+  }
+  .toggle-switch:focus-visible {
+    box-shadow: 0 0 0 3px rgba(59, 91, 253, 0.28);
+  }
+  .toggle-switch:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  /* Inputs & Selects */
+  .site-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 0; font-size: 12px; border-bottom: 1px solid var(--border-color);
+  }
+  .site-item:last-child { border-bottom: none; }
+  .site-input-group {
+    display: flex; gap: 6px; margin-top: 8px;
+  }
+  .site-input, .ui-input, .ui-select {
+    background: var(--key-bg); border: 1px solid var(--key-border);
+    color: var(--text-main); padding: 6px 9px; border-radius: 7px; font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+  .site-input { flex: 1; }
+  .site-input:focus, .ui-input:focus, .ui-select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59, 91, 253, 0.2);
+  }
+  .site-input::placeholder, .ui-input::placeholder { color: var(--text-dim); }
+
+  /* Mode Cards (Theme & Proxy) */
+  .proxy-mode-card, .theme-mode-card {
+    background: var(--bg-card); border: 1px solid var(--border-card);
+    border-radius: 10px; padding: 11px 14px; margin-bottom: 8px;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .proxy-mode-card:hover, .theme-mode-card:hover {
+    border-color: var(--border-hover);
+  }
+  .proxy-mode-card.selected, .theme-mode-card.selected {
+    border-color: var(--accent); background: var(--bg-card-sel);
+    box-shadow: 0 0 0 1px rgba(59, 91, 253, 0.22);
+  }
+  .proxy-mode-header, .theme-mode-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; font-weight: 600;
+  }
+  .proxy-mode-title, .theme-mode-title {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .proxy-mode-title label, .theme-mode-title label {
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  }
+  .proxy-mode-title label .ui-icon, .theme-mode-title label .ui-icon {
+    color: var(--accent-light);
+  }
+  .proxy-mode-title input[type="radio"], .theme-mode-title input[type="radio"] {
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .proxy-mode-desc, .theme-mode-desc {
+    font-size: 11.5px; color: var(--text-dim); margin-top: 4px; line-height: 1.45; padding-left: 24px;
+  }
+  .proxy-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+    flex-shrink: 0;
+  }
+  .proxy-badge.rec {
+    background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.32);
+  }
+  .quick-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11.5px; color: var(--accent-light); cursor: pointer; text-decoration: none; margin-top: 6px;
+  }
+  .quick-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+  <div class="win-header">
+    <div class="win-brand-badge">
+      <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+        <path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>
+      </svg>
+    </div>
+    <div class="win-header-text">
+      <div class="win-title">Muse Desktop</div>
+      <div class="win-subtitle">Preferências, atalhos globais, rede e segurança</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-hotkeys-btn">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.001"/><path d="M10 8h.001"/><path d="M14 8h.001"/><path d="M18 8h.001"/><path d="M8 12h.001"/><path d="M12 12h.001"/><path d="M16 12h.001"/><path d="M7 16h10"/></svg>
+      <span class="tab-label">Atalhos</span>
+    </button>
+    <button class="tab-btn" id="tab-appearance-btn">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+      <span class="tab-label">Aparência e Idioma</span>
+    </button>
+    <button class="tab-btn" id="tab-auto-btn">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+      <span class="tab-label">Automação e Regras</span>
+    </button>
+    <button class="tab-btn" id="tab-proxy-btn">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+      <span class="tab-label">Rede e Proxy</span>
+    </button>
+    <button class="tab-btn" id="tab-mihomo-btn">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
+      <span class="tab-label">Núcleo Mihomo</span>
+    </button>
+    <button class="tab-btn" id="tab-security-btn">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+      <span class="tab-label">Segurança e Bloqueio</span>
+    </button>
+  </div>
+
+  <div class="tab-content active" id="tab-hotkeys">
+    <h2 id="h2-hotkeys">Atalhos Globais</h2>
+    <p class="hint" id="hint-hotkeys">Clique em um atalho e pressione a nova combinação de teclas. Esc cancela.</p>
+    <div id="rows"></div>
+    <div class="actions">
+      <button class="action" id="reset">
+        <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <span class="btn-label">Restaurar padrões</span>
+      </button>
+      <button class="action primary" id="save" disabled>
+        <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
+        <span class="btn-label">Salvar</span>
+      </button>
+    </div>
+    <p id="msg"></p>
+  </div>
+
+  <div class="tab-content" id="tab-appearance">
+    <h2 id="h2-appearance">Aparência e Exibição</h2>
+    <p class="hint" id="hint-appearance">Personalize as cores do tema, o idioma da interface e os controles.</p>
+
+    <div class="section-title" id="sec-title-theme">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      <span class="sec-label">Tema de Cores</span>
+    </div>
+
+    <!-- Theme 1: Dark -->
+    <div class="theme-mode-card selected" id="card-theme-dark">
+      <div class="theme-mode-header">
+        <div class="theme-mode-title">
+          <input type="radio" name="theme-choice" id="rad-theme-dark" value="dark" checked>
+          <label for="rad-theme-dark">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <span class="lbl-text">Tema Escuro</span>
+          </label>
+        </div>
+      </div>
+      <div class="theme-mode-desc">
+        Tema escuro imersivo que protege a visão, ideal para ambientes noturnos ou com pouca iluminação.
+      </div>
+    </div>
+
+    <!-- Theme 2: Light -->
+    <div class="theme-mode-card" id="card-theme-light">
+      <div class="theme-mode-header">
+        <div class="theme-mode-title">
+          <input type="radio" name="theme-choice" id="rad-theme-light" value="light">
+          <label for="rad-theme-light">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <span class="lbl-text">Tema Claro</span>
+          </label>
+        </div>
+      </div>
+      <div class="theme-mode-desc">
+        Tema claro de alto contraste com texto nítido, ideal para ambientes bem iluminados e trabalho diurno.
+      </div>
+    </div>
+
+    <!-- Theme 3: System -->
+    <div class="theme-mode-card" id="card-theme-system">
+      <div class="theme-mode-header">
+        <div class="theme-mode-title">
+          <input type="radio" name="theme-choice" id="rad-theme-system" value="system">
+          <label for="rad-theme-system" id="lbl-theme-system">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+            <span class="lbl-text">Seguir o Sistema</span>
+          </label>
+        </div>
+      </div>
+      <div class="theme-mode-desc" id="desc-theme-system">
+        Alterna automaticamente entre claro e escuro conforme o tema do sistema operacional.
+      </div>
+    </div>
+
+    <div class="section-title" id="sec-title-lang">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+      <span class="sec-label">Idioma da Interface</span>
+    </div>
+    <!-- Language 1: Português (Brasil) -->
+    <div class="theme-mode-card" id="card-lang-pt">
+      <div class="theme-mode-header">
+        <div class="theme-mode-title">
+          <input type="radio" name="lang-choice" id="rad-lang-pt" value="pt-BR">
+          <label for="rad-lang-pt">🇧🇷 Português (Brasil)</label>
+        </div>
+      </div>
+      <div class="theme-mode-desc" id="desc-lang-pt">
+        Definir o idioma da interface do aplicativo para Português (Brasil).
+      </div>
+    </div>
+
+    <!-- Language 2: English -->
+    <div class="theme-mode-card" id="card-lang-en">
+      <div class="theme-mode-header">
+        <div class="theme-mode-title">
+          <input type="radio" name="lang-choice" id="rad-lang-en" value="en">
+          <label for="rad-lang-en">🇺🇸 English (US)</label>
+        </div>
+      </div>
+      <div class="theme-mode-desc" id="desc-lang-en">
+        Set application interface language to English.
+      </div>
+    </div>
+
+    <!-- Language 3: 简体中文 -->
+    <div class="theme-mode-card" id="card-lang-zh">
+      <div class="theme-mode-header">
+        <div class="theme-mode-title">
+          <input type="radio" name="lang-choice" id="rad-lang-zh" value="zh-CN">
+          <label for="rad-lang-zh">🇨🇳 简体中文 (Chinese)</label>
+        </div>
+      </div>
+      <div class="theme-mode-desc" id="desc-lang-zh">
+        设置应用程序界面语言为简体中文。
+      </div>
+    </div>
+
+    <div class="section-title" id="sec-title-layout">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+      <span class="sec-label">Layout e Controles</span>
+    </div>
+    <div class="auto-card">
+      <div class="auto-row">
+        <div>
+          <span id="txt-layout-title">Central de Controle Unificada (Canto Inferior Esquerdo)</span>
+          <span class="sub" id="txt-layout-sub">Os botões flutuantes foram consolidados no botão ⚙ no canto inferior esquerdo para maximizar a área visível da página; acesse automação, proxy de rede e aparência a qualquer momento por lá.</span>
+        </div>
+      </div>
+    </div>
+    <p id="theme-msg" style="margin-top:10px; font-size:12px; min-height:18px;"></p>
+  </div>
+
+  <div class="tab-content" id="tab-auto">
+    <h2 id="h2-auto">Automação e Aprovação Automática</h2>
+    <p class="hint" id="hint-auto">Aprova automaticamente solicitações de permissão e ações compatíveis. Esses controles afetam apenas avisos que o Muse detecta na página atual e não concedem novas permissões de conta.</p>
+
+    <div class="auto-card">
+      <div class="auto-row">
+        <div>
+          <span id="lbl-auto-master">Ativar Aprovação Automática</span>
+          <span class="sub" id="desc-auto-master">Ativa ou desativa a aprovação automática de avisos. Quando desativado, o Muse não clicará em botões de aprovação.</span>
+        </div>
+        <input type="checkbox" id="chk-auto-master" class="toggle-switch">
+      </div>
+      <div class="auto-row">
+        <div>
+          <span id="lbl-auto-allowall">Permitir Todas as Ações</span>
+          <span class="sub" id="desc-auto-allowall">Aprova todas as ações detectadas em um site permitido, ignorando os filtros individuais de ação.</span>
+        </div>
+        <input type="checkbox" id="chk-auto-allowall" class="toggle-switch">
+      </div>
+      <div class="auto-row">
+        <div>
+          <span id="lbl-auto-widget">Controles na Tela</span>
+          <span class="sub" id="desc-auto-widget">Exibe o indicador de aprovação automática e controles rápidos nas páginas compatíveis.</span>
+        </div>
+        <input type="checkbox" id="chk-auto-widget" class="toggle-switch">
+      </div>
+    </div>
+
+    <div class="section-title" id="sec-title-act">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+      <span class="sec-label">Permissões Globais de Ação</span>
+    </div>
+    <div class="auto-card">
+      <div class="auto-row">
+        <div><span id="lbl-act-connectors">Ações de Apps / Conectores</span><span class="sub" id="desc-act-connectors">Avisos de conexão, autorização, integração e aprovação de plugins.</span></div>
+        <input type="checkbox" id="chk-act-connectors" class="toggle-switch">
+      </div>
+      <div class="auto-row">
+        <div><span id="lbl-act-file">Acesso a Arquivos e Dados</span><span class="sub" id="desc-act-file">Avisos para acessar, enviar, baixar, ler ou gravar arquivos e documentos.</span></div>
+        <input type="checkbox" id="chk-act-file" class="toggle-switch">
+      </div>
+      <div class="auto-row">
+        <div><span id="lbl-act-links">Navegação Externa</span><span class="sub" id="desc-act-links">Avisos para abrir links, URLs, sites, abas ou janelas fora do chat.</span></div>
+        <input type="checkbox" id="chk-act-links" class="toggle-switch">
+      </div>
+      <div class="auto-row">
+        <div><span id="lbl-act-code">Execução de Código</span><span class="sub" id="desc-act-code">Avisos para executar códigos, scripts, comandos de shell ou ações de terminal.</span></div>
+        <input type="checkbox" id="chk-act-code" class="toggle-switch">
+      </div>
+      <div class="auto-row">
+        <div><span id="lbl-act-media">Microfone e Mídia</span><span class="sub" id="desc-act-media">Solicitações de permissão de microfone, câmera, áudio e outras mídias.</span></div>
+        <input type="checkbox" id="chk-act-media" class="toggle-switch">
+      </div>
+    </div>
+
+    <div class="section-title" id="sec-title-sites">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+      <span class="sec-label">Regras por Site</span>
+    </div>
+    <div class="auto-card">
+      <div style="font-size:11.5px;color:var(--text-dim);margin-bottom:8px;line-height:1.45;" id="desc-sites-rules">Uma regra de site substitui a configuração global de ações para aquele domínio. "Sempre permitir" ativa aprovações automáticas nele; os seletores individuais restringem o que pode ser aprovado.</div>
+      <div id="site-rules-list"></div>
+      <div class="site-input-group">
+        <input type="text" id="site-add-input" class="site-input" placeholder="exemplo.com">
+        <button id="site-add-btn" class="action" style="flex:0; padding:5px 12px;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          <span class="btn-label">Adicionar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-proxy">
+    <h2 id="h2-proxy">Configurações de Rede e Proxy</h2>
+    <p class="hint" id="hint-proxy">Escolha a política de proxy de rede. O modo adaptativo vem ativado por padrão, compatível com placa virtual TUN e proxy do sistema sem configuração manual.</p>
+
+    <div class="section-title" id="sec-title-proxy-mode">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
+      <span class="sec-label">Modo de Conexão</span>
+    </div>
+
+    <!-- Modo 1: Proxy do sistema adaptativo e TUN (Recomendado) -->
+    <div class="proxy-mode-card selected" id="card-mode-system">
+      <div class="proxy-mode-header">
+        <div class="proxy-mode-title">
+          <input type="radio" name="proxy-mode" id="rad-mode-system" value="system" checked>
+          <label for="rad-mode-system" id="lbl-mode-system">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span class="lbl-text">Proxy do Sistema Adaptativo / Placa Virtual TUN</span>
+          </label>
+        </div>
+        <span class="proxy-badge rec" id="badge-mode-system">Recomendado · Padrão</span>
+      </div>
+      <div class="proxy-mode-desc" id="desc-mode-system">
+        Herda automaticamente o proxy do sistema Windows, VPN e o modo TUN do Clash Verge. Funciona imediatamente em novos dispositivos sem configuração manual.
+      </div>
+    </div>
+
+    <!-- Modo 2: Proxy manual local/LAN -->
+    <div class="proxy-mode-card" id="card-mode-custom">
+      <div class="proxy-mode-header">
+        <div class="proxy-mode-title">
+          <input type="radio" name="proxy-mode" id="rad-mode-custom" value="custom">
+          <label for="rad-mode-custom" id="lbl-mode-custom">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+            <span class="lbl-text">Proxy Local/LAN Manual (Sobrescrever)</span>
+          </label>
+        </div>
+      </div>
+      <div class="proxy-mode-desc" id="desc-mode-custom">
+        Encaminha todo o tráfego das contas para a porta de proxy local ou LAN especificada (ex.: Clash HTTP/SOCKS porta 7897).
+      </div>
+
+      <!-- Painel de configuração manual -->
+      <div id="custom-proxy-panel" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color); display:none;">
+        <div class="auto-row">
+          <div><span id="lbl-proxy-type">Protocolo do Proxy</span><span class="sub" id="sub-proxy-type">HTTP / SOCKS5</span></div>
+          <select id="sel-proxy-type" class="ui-select">
+            <option value="http">HTTP</option>
+            <option value="socks5">SOCKS5</option>
+          </select>
+        </div>
+
+        <div class="auto-row" style="margin-top: 6px;">
+          <div><span id="lbl-proxy-host">Servidor Proxy (Host)</span><span class="sub" id="sub-proxy-host">Padrão local 127.0.0.1</span></div>
+          <input type="text" id="txt-proxy-host" class="ui-input" value="127.0.0.1" style="width:130px;">
+        </div>
+
+        <div class="auto-row" style="margin-top: 6px;">
+          <div><span id="lbl-proxy-port">Porta do Proxy</span><span class="sub" id="sub-proxy-port">Ex.: Clash Verge padrão 7897</span></div>
+          <input type="number" id="txt-proxy-port" class="ui-input" value="7897" style="width:90px;">
+        </div>
+
+        <div style="text-align:right; margin-top:6px;">
+          <a class="quick-link" id="link-fill-clash">Preencher padrão Clash Verge (127.0.0.1:7897)</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modo 3: Roteamento inteligente Mihomo integrado -->
+    <div class="proxy-mode-card" id="card-mode-mihomo">
+      <div class="proxy-mode-header">
+        <div class="proxy-mode-title">
+          <input type="radio" name="proxy-mode" id="rad-mode-mihomo" value="mihomo">
+          <label for="rad-mode-mihomo" id="lbl-mode-mihomo">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
+            <span class="lbl-text">Mihomo Integrado (Assinaturas e Fila Isolada por Conta)</span>
+          </label>
+        </div>
+        <span class="proxy-badge" style="background:rgba(99,102,241,0.16); color:#818cf8; border:1px solid rgba(99,102,241,0.36);" id="badge-mode-mihomo">Isolamento de IP por Conta</span>
+      </div>
+      <div class="proxy-mode-desc" id="desc-mode-mihomo">
+        Núcleo leve Mihomo integrado para gerenciar assinaturas, alocando portas dedicadas e filas de failover automático para cada conta do Muse com isolamento físico de IP de saída.
+      </div>
+      <div id="mihomo-quick-switch-panel" class="sub-panel" style="margin-top:10px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div style="font-size:11.5px; color:var(--text-muted);">
+          <span>Status do núcleo: </span><span id="proxy-summary-kernel-status" style="font-weight:600; color:var(--text-dim);">Aguardando verificação</span>
+          <span id="proxy-summary-node-count" style="margin-left:8px; color:var(--text-dim);">(0 nós)</span>
+        </div>
+        <button type="button" class="action primary" id="btn-goto-mihomo-tab" style="padding:5px 12px; font-size:11.5px; flex:none;">
+          <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          <span class="btn-label">Abrir aba [Núcleo Mihomo]</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Modo 4: Conexão direta -->
+    <div class="proxy-mode-card" id="card-mode-direct">
+      <div class="proxy-mode-header">
+        <div class="proxy-mode-title">
+          <input type="radio" name="proxy-mode" id="rad-mode-direct" value="direct">
+          <label for="rad-mode-direct" id="lbl-mode-direct">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
+            <span class="lbl-text">Conexão Direta (Sem Proxy)</span>
+          </label>
+        </div>
+      </div>
+      <div class="proxy-mode-desc" id="desc-mode-direct">
+        Conecta diretamente à internet sem passar por nenhum proxy local ou do sistema.
+      </div>
+    </div>
+
+    <div class="actions" style="margin-top:16px;">
+      <button class="action primary" id="btn-save-proxy">
+        <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <span class="btn-label">Salvar e Aplicar Agora</span>
+      </button>
+    </div>
+    <p id="proxy-msg" style="margin-top:10px; font-size:12px; min-height:18px;"></p>
+
+    <div class="section-title" id="sec-title-connector" style="margin-top:20px;">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span class="sec-label">Conectores e Autorização OAuth</span>
+    </div>
+    <div class="auto-card">
+      <div style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:4px;" id="txt-conn-title">Conexão de Conta Google e Desbloqueio de Segurança</div>
+      <div style="font-size:11.5px; color:var(--text-dim); line-height:1.45; margin-bottom:10px;" id="txt-conn-desc">
+        As políticas de segurança do Google (RFC 8252) bloqueiam o login por senha em janelas incorporadas. Recomendamos fazer login em muse.ai no navegador padrão para vincular sua conta Google e depois pressionar F5 no Muse para sincronizar. Se houver bloqueio prévio, redefina o cache de sessão abaixo.
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="action" id="btn-open-muse-browser" style="flex:1; min-width:180px; font-size:12px; padding:7px 10px;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+          <span class="btn-label">Abrir muse.ai no Navegador Padrão</span>
+        </button>
+        <button class="action" id="btn-reset-google-cache" style="flex:1; min-width:180px; font-size:12px; padding:7px 10px;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          <span class="btn-label">Redefinir Cache de Login Google</span>
+        </button>
+      </div>
+      <div id="conn-msg" style="margin-top:8px; font-size:11.5px; min-height:16px;"></div>
+    </div>
+
+    <div class="section-title" id="sec-title-backup" style="margin-top:20px;">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+      <span class="sec-label">Backup e Migração de Contas e Configurações</span>
+    </div>
+    <div class="auto-card">
+      <div style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:4px;" id="txt-backup-title">Exportar / Importar Todas as Contas e Configurações de Proxy</div>
+      <div style="font-size:11.5px; color:var(--text-dim); line-height:1.45; margin-bottom:10px;" id="txt-backup-desc">
+        Faz backup completo de todas as contas configuradas neste computador (incluindo apelidos, grupos, observações, filas de proxy dedicadas, modo de proxy e fontes de assinatura), permitindo restaurar tudo instantaneamente em outro dispositivo.
+      </div>
+      <div class="sub-panel" style="margin-bottom:10px; padding:8px 10px; display:flex; align-items:center; gap:10px;">
+        <input type="checkbox" id="chk-export-sessions" class="toggle-switch">
+        <label for="chk-export-sessions" style="font-size:12px; color:var(--text-main); cursor:pointer; font-weight:600; line-height:1.4;">Backup completo: inclui sessões conectadas, App Secret do Feishu e links de assinatura (exige senha de criptografia ao exportar; se desmarcado, exporta apenas configurações sem credenciais)</label>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="action primary" id="btn-export-config" style="flex:1; min-width:160px; font-size:12px; padding:7px 10px;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          <span class="btn-label">Exportar Configurações (.json)</span>
+        </button>
+        <button class="action" id="btn-import-config" style="flex:1; min-width:160px; font-size:12px; padding:7px 10px;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span class="btn-label">Importar Backup</span>
+        </button>
+        <button class="action" id="btn-open-datadir" style="flex:1; min-width:160px; font-size:12px; padding:7px 10px;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
+          <span class="btn-label">Abrir Pasta de Dados (%APPDATA%\Muse)</span>
+        </button>
+      </div>
+      <div id="backup-msg" style="margin-top:8px; font-size:11.5px; min-height:16px;"></div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-mihomo">
+    <h2 id="h2-mihomo">Núcleo Mihomo e Roteamento Multi-Contas</h2>
+    <p class="hint" id="hint-mihomo">Núcleo leve Mihomo integrado com suporte a múltiplas assinaturas e mesclagem de YAML local, filas de porta dedicadas por conta e teste de latência de todos os nós.</p>
+
+    <!-- Módulo 1: Controle do núcleo -->
+    <div class="section-title" id="sec-title-mihomo-core">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>
+      <span class="sec-label">Controle do Núcleo</span>
+    </div>
+    <div class="auto-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:13px; font-weight:600; color:var(--text-main);">Status atual do núcleo:</span>
+            <span id="tab-mihomo-status-badge" style="display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; background:#334155; color:#94a3b8;">Aguardando verificação</span>
+          </div>
+          <div id="tab-mihomo-ports-info" style="font-size:11px; color:var(--text-dim); margin-top:4px;">Controlador: 127.0.0.1:19090 · Porta inicial de saída das contas: 18001</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="action" id="btn-tab-mihomo-choose-bin" style="padding:5px 10px; font-size:11.5px; flex:none;" title="Procurar e selecionar manualmente o executável mihomo.exe local">
+            <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            <span class="btn-label">Selecionar Núcleo</span>
+          </button>
+          <button type="button" class="action primary" id="btn-tab-mihomo-start" style="padding:5px 12px; font-size:11.5px; flex:none;">
+            <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            <span class="btn-label">Iniciar Núcleo</span>
+          </button>
+          <button type="button" class="action" id="btn-tab-mihomo-restart" style="padding:5px 10px; font-size:11.5px; flex:none;">
+            <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            <span class="btn-label">Reiniciar</span>
+          </button>
+          <button type="button" class="action danger" id="btn-tab-mihomo-stop" style="padding:5px 10px; font-size:11.5px; flex:none;">
+            <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="5" y="5" rx="2"/></svg>
+            <span class="btn-label">Parar</span>
+          </button>
+        </div>
+      </div>
+      <div id="tab-mihomo-bin-path-info" class="inset-box" style="margin-top:8px; font-size:11px; color:var(--text-muted); word-break:break-all; padding:6px 9px; display:none;"></div>
+      <div id="tab-mihomo-core-msg" style="margin-top:6px; font-size:11.5px; min-height:16px;"></div>
+      <div class="sub-panel" style="margin-top:8px; padding:8px 10px; display:flex; align-items:center; gap:10px;">
+        <input type="checkbox" id="chk-mihomo-strict" class="toggle-switch">
+        <label for="chk-mihomo-strict" style="font-size:12px; color:var(--text-main); cursor:pointer; font-weight:600; line-height:1.4;">Isolamento rigoroso de saída: desconectar se todos os nós dedicados da conta ficarem indisponíveis, sem recorrer a nós compartilhados (evita que contas compartilhem o mesmo IP)</label>
+      </div>
+    </div>
+
+    <!-- Módulo 1b: Isolamento de IP de Saída -->
+    <div class="section-title" id="sec-title-exit-iso">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+      <span class="sec-label">Isolamento de IP de Saída</span>
+    </div>
+    <div class="auto-card">
+      <div class="sub-panel" style="padding:8px 10px; display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+        <input type="checkbox" id="chk-webrtc-protect" class="toggle-switch">
+        <label for="chk-webrtc-protect" style="font-size:12px; color:var(--text-main); cursor:pointer; font-weight:600; line-height:1.4;">Bloquear vazamento de IP real via WebRTC (recomendado. Desative temporariamente se chamadas de voz ou vídeo falharem)</label>
+      </div>
+      <div style="font-size:11.5px; color:var(--text-muted); line-height:1.5; margin-bottom:8px;">
+        Portas independentes não garantem IPs de saída independentes. Teste primeiro e depois atribua a cada conta um IP de saída exclusivo. A verificação consulta ipinfo.io / api.ipify.org através de cada nó.
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="action" id="btn-exit-check-accounts" style="flex:1; min-width:150px; font-size:12px; padding:6px 8px;">① Verificar saída das contas</button>
+        <button type="button" class="action" id="btn-exit-probe-nodes" style="flex:1; min-width:150px; font-size:12px; padding:6px 8px;">② Testar saída de todos os nós</button>
+        <button type="button" class="action primary" id="btn-exit-plan" style="flex:1; min-width:150px; font-size:12px; padding:6px 8px;" disabled>③ Gerar plano de saída isolada</button>
+      </div>
+      <div class="sub-panel" style="margin-top:10px; padding:8px 10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <input type="checkbox" id="chk-exit-monitor" class="toggle-switch">
+          <label for="chk-exit-monitor" style="font-size:12px; color:var(--text-main); cursor:pointer; font-weight:600;">Verificar saída das contas automaticamente</label>
+          <span style="font-size:12px; color:var(--text-muted);">a cada</span>
+          <select id="sel-exit-monitor-interval" class="ui-select" style="padding:3px 6px;"></select>
+        </div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:4px; line-height:1.5;">Envia notificação do sistema ao detectar contas compartilhando IP, mudança de IP de saída ou conta via Mihomo sem conexão; cada problema é notificado apenas uma vez.</div>
+        <div id="exit-monitor-status" style="font-size:11px; color:var(--text-muted); margin-top:4px;"></div>
+      </div>
+      <div id="exit-iso-msg" style="margin-top:8px; font-size:11.5px; min-height:16px;"></div>
+      <div id="exit-iso-result" style="margin-top:6px; max-height:360px; overflow:auto;"></div>
+      <div id="exit-iso-apply" class="sub-panel" style="display:none; margin-top:8px; padding:8px 10px;">
+        <label style="display:flex; align-items:center; gap:10px; font-size:12px; color:var(--text-main); cursor:pointer; margin-bottom:8px;">
+          <input type="checkbox" id="chk-exit-apply-strict" class="toggle-switch" checked>
+          Ativar também o isolamento rigoroso (desconectar se todos os nós dedicados caírem, sem usar a saída de outras contas)
+        </label>
+        <button type="button" class="action primary" id="btn-exit-apply" style="width:100%; font-size:12px; padding:7px 10px;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span class="btn-label">Aplicar Plano</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Módulo 2: Fontes de configuração de proxy -->
+    <div class="section-title" id="sec-title-mihomo-sources">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+      <span class="sec-label">Fontes de Configuração (Assinaturas e YAML Local)</span>
+    </div>
+    <div class="auto-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+        <div style="font-size:11.5px; color:var(--text-dim);" id="tab-sources-summary">0 fontes ativas · 0 nós válidos mesclados</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="action primary" id="btn-tab-show-add-url" style="padding:5px 10px; font-size:11.5px; flex:none;">
+            <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            <span class="btn-label">Adicionar Assinatura</span>
+          </button>
+          <button type="button" class="action" id="btn-tab-import-local-yaml" style="padding:5px 10px; font-size:11.5px; flex:none;">
+            <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+            <span class="btn-label">Importar YAML Local</span>
+          </button>
+          <button type="button" class="action" id="btn-tab-sync-all-sources" style="padding:5px 10px; font-size:11.5px; flex:none;" title="Sincronizar todas as assinaturas remotas e arquivos locais ativados">
+            <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            <span class="btn-label">Sincronizar Tudo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Formulário de assinatura remota -->
+      <div id="form-tab-add-url-container" class="sub-panel" style="display:none; padding:10px; margin-bottom:10px;">
+        <div style="font-size:12px; font-weight:600; color:var(--text-main); margin-bottom:6px;">Adicionar Assinatura Remota (Formato Clash)</div>
+        <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+          <input type="text" id="txt-tab-new-source-name" class="ui-input" placeholder="Nome da assinatura (ex.: Provedor A)" style="width:150px;">
+          <input type="text" id="txt-tab-new-source-url" class="ui-input" placeholder="https://example.com/api/v1/client/subscribe?token=..." style="flex:1; min-width:200px;">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:6px;">
+          <button type="button" class="action" id="btn-tab-cancel-add-url" style="padding:4px 12px; font-size:11.5px; flex:none;">Cancelar</button>
+          <button type="button" class="action primary" id="btn-tab-confirm-add-url" style="padding:4px 14px; font-size:11.5px; flex:none;"><span class="btn-label">Confirmar</span></button>
+        </div>
+      </div>
+
+      <!-- Lista de fontes -->
+      <div id="tab-mihomo-sources-container" style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;"></div>
+      <div id="tab-mihomo-sources-status" style="margin-top:6px; font-size:11px; color:var(--text-dim); min-height:16px;"></div>
+    </div>
+
+    <!-- Módulo 3: Grupos de Proxy e Saída por Conta -->
+    <div class="section-title" id="sec-title-mihomo-groups">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="sec-label">Grupos de Proxy e Saída Dedicada por Conta</span>
+    </div>
+    <div class="auto-card">
+      <div style="font-size:11.5px; color:var(--text-dim); line-height:1.45; margin-bottom:10px;">
+        Cada conta do Muse utiliza uma porta local exclusiva (ex.: 18001) com fila de estratégia de proxy independente no núcleo (failover automático / menor latência / balanceamento de carga), evitando associação de contas pelo mesmo IP de saída.
+      </div>
+      <div id="tab-mihomo-accounts-container" style="display:flex; flex-direction:column; gap:6px; max-height:260px; overflow-y:auto;"></div>
+    </div>
+
+    <!-- Módulo 4: Pool de Nós e Teste de Latência -->
+    <div class="section-title" id="sec-title-mihomo-nodes">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+      <span class="sec-label">Pool de Nós e Teste de Latência</span>
+    </div>
+    <div class="auto-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:240px;">
+          <input type="text" id="txt-tab-node-search" class="ui-input" placeholder="Pesquisar nós (ex.: US, JP, HK, SG, IEPL)..." style="flex:1;">
+          <select id="sel-tab-node-sort" class="ui-select">
+            <option value="default">Ordem padrão</option>
+            <option value="latency-asc">Menor latência</option>
+            <option value="name-asc">Nome do nó</option>
+          </select>
+        </div>
+        <button type="button" class="action primary" id="btn-tab-mihomo-test-all" style="padding:6px 12px; font-size:12px; flex:none;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+          <span class="btn-label">Testar Todos os Nós</span>
+        </button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-dim); margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+        <span id="tab-nodes-count-summary">Total: 0 nós</span>
+        <span style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span style="color:#10b981;">● &lt;150ms Ótimo</span>
+          <span style="color:#f59e0b;">● 150-300ms Bom</span>
+          <span style="color:#f97316;">● &gt;300ms Alto</span>
+          <span style="color:var(--danger);">● Tempo esgotado/Erro</span>
+        </span>
+      </div>
+      <div id="tab-mihomo-node-list" class="inset-box" style="display:flex; flex-direction:column; gap:4px; max-height:300px; overflow-y:auto; padding:6px;"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Editar estratégia e fila de nós da conta -->
+  <div id="modal-account-queue-backdrop" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.65); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; z-index:9999;">
+    <div style="background:var(--bg-card); border:1px solid var(--border-card); border-radius:12px; width:92%; max-width:480px; max-height:85vh; display:flex; flex-direction:column; padding:16px; box-shadow:0 16px 40px rgba(0,0,0,0.5);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="font-size:14px; font-weight:700; color:var(--text-main);" id="modal-queue-title">Configurar Fila de Saída da Conta</div>
+        <button type="button" id="btn-close-queue-modal" style="background:transparent; border:none; color:var(--text-muted); font-size:16px; cursor:pointer; padding:2px 6px; border-radius:6px;">✕</button>
+      </div>
+      <div style="font-size:11.5px; color:var(--text-dim); margin-bottom:12px; line-height:1.45;" id="modal-queue-desc">
+        Defina o modo de estratégia e os nós candidatos para esta conta. O Mihomo alternará automaticamente entre os nós selecionados conforme a estratégia.
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12px; font-weight:600; color:var(--text-main); display:block; margin-bottom:4px;">Estratégia de Roteamento:</label>
+        <select id="sel-modal-queue-strategy" class="ui-select" style="width:100%;">
+          <option value="fallback">fallback (Failover automático - prioriza o primeiro nó saudável)</option>
+          <option value="url-test">url-test (Menor latência - seleciona automaticamente o nó mais rápido)</option>
+          <option value="load-balance">load-balance (Balanceamento de carga - alterna entre os nós selecionados)</option>
+        </select>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <label style="font-size:12px; font-weight:600; color:var(--text-main);">Selecionar Fila de Nós Dedicados:</label>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="action" id="btn-modal-select-all" style="padding:3px 9px; font-size:11px; flex:none;">Selecionar todos</button>
+          <button type="button" class="action" id="btn-modal-clear-all" style="padding:3px 9px; font-size:11px; flex:none;">Limpar</button>
+        </div>
+      </div>
+      <div id="modal-queue-nodes-list" class="inset-box" style="flex:1; overflow-y:auto; min-height:160px; max-height:260px; padding:6px; display:flex; flex-direction:column; gap:4px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="action" id="btn-modal-cancel-queue" style="padding:6px 14px; font-size:12px; flex:none;">Cancelar</button>
+        <button type="button" class="action primary" id="btn-modal-save-queue" style="padding:6px 18px; font-size:12px; flex:none;"><span class="btn-label">Salvar e Aplicar</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-security">
+    <h2 id="h2-security">Segurança e Bloqueio de Tela</h2>
+    <p class="hint" id="hint-security">Proteja suas conversas confidenciais e contas com uma senha mestra de bloqueio.</p>
+
+    <!-- Section 1: Master Lock Status -->
+    <div class="section-title" id="sec-title-master-lock">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span class="sec-label">Bloqueio Mestre</span>
+    </div>
+    <div class="auto-card">
+      <div class="auto-row" style="align-items: center;">
+        <div>
+          <span id="lbl-lock-status-title" style="font-weight: 600;">Status do Bloqueio</span>
+          <span class="sub" id="desc-lock-status">O bloqueio de tela com senha mestra está desativado no momento.</span>
+        </div>
+        <span id="badge-lock-status" class="proxy-badge" style="background: rgba(154, 160, 174, 0.15); color: var(--text-dim); border: 1px solid rgba(154, 160, 174, 0.3);">Desativado</span>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
+        <button class="action primary" id="btn-setup-lock" style="flex:1; min-width:140px;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg>
+          <span class="btn-label">Definir Senha Mestra</span>
+        </button>
+        <button class="action" id="btn-change-pwd" style="flex:1; min-width:140px; display:none;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg>
+          <span class="btn-label">Alterar Senha</span>
+        </button>
+        <button class="action" id="btn-lock-now" style="flex:1; min-width:120px; display:none;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="btn-label">Bloquear Agora</span>
+        </button>
+        <button class="action danger" id="btn-disable-lock" style="flex:1; min-width:120px; display:none;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+          <span class="btn-label">Desativar Bloqueio</span>
+        </button>
+      </div>
+      <div id="lock-status-msg" style="margin-top:8px; font-size:12px; min-height:16px;"></div>
+    </div>
+
+    <!-- Section 2: Inactivity Auto-Lock -->
+    <div class="section-title" id="sec-title-autolock">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span class="sec-label">Bloqueio Automático por Inatividade</span>
+    </div>
+    <div class="auto-card">
+      <div class="auto-row">
+        <div>
+          <span id="lbl-autolock-enable">Ativar Bloqueio Automático</span>
+          <span class="sub" id="desc-autolock-enable">Bloqueia a tela automaticamente após um período de inatividade do usuário.</span>
+        </div>
+        <input type="checkbox" id="chk-autolock" class="toggle-switch">
+      </div>
+      <div class="auto-row" id="row-autolock-time" style="margin-top: 6px;">
+        <div>
+          <span id="lbl-autolock-duration">Bloquear Após Inatividade</span>
+          <span class="sub" id="desc-autolock-duration">Escolha quanto tempo aguardar antes de bloquear a interface.</span>
+        </div>
+        <select id="sel-autolock-minutes" class="ui-select">
+          <option value="1">1 minuto</option>
+          <option value="5">5 minutos</option>
+          <option value="15" selected>15 minutos</option>
+          <option value="30">30 minutos</option>
+          <option value="60">60 minutos (1 hora)</option>
+        </select>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+        <button class="action primary" id="btn-save-autolock" style="padding:6px 16px; font-size:12px; flex:0;">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
+          <span class="btn-label">Salvar Configurações</span>
+        </button>
+      </div>
+      <div id="autolock-msg" style="margin-top:8px; font-size:12px; min-height:16px;"></div>
+    </div>
+
+    <!-- Section 3: Lock Shortcut -->
+    <div class="section-title" id="sec-title-lock-shortcut">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.001"/><path d="M10 8h.001"/><path d="M14 8h.001"/><path d="M18 8h.001"/><path d="M8 12h.001"/><path d="M12 12h.001"/><path d="M16 12h.001"/><path d="M7 16h10"/></svg>
+      <span class="sec-label">Atalho de Bloqueio</span>
+    </div>
+    <div class="auto-card">
+      <div class="auto-row">
+        <div>
+          <span id="lbl-lock-shortcut">Atalho Global de Bloqueio</span>
+          <span class="sub" id="desc-lock-shortcut">Pressione este atalho em qualquer lugar do sistema para bloquear a tela imediatamente.</span>
+        </div>
+        <span id="txt-lock-shortcut" style="font-family: Consolas, monospace; font-size: 12px; font-weight: 600; background: var(--key-bg); color: var(--key-text); border: 1px solid var(--key-border); border-bottom-width: 2px; border-radius: 7px; padding: 4px 10px;">Ctrl+Shift+L</span>
+      </div>
+      <div style="text-align:right; margin-top:8px;">
+        <a class="quick-link" id="link-goto-hotkeys">Configurar atalho na aba Atalhos</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password Dialog Modal -->
+  <div id="pwd-modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(4px); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:var(--bg-card); border:1px solid var(--border-card); border-radius:12px; width:360px; max-width:90%; padding:20px; box-shadow:0 16px 40px rgba(0,0,0,0.45);">
+      <h3 id="pwd-modal-title" style="margin:0 0 8px; font-size:15px; font-weight:600;">Definir Senha Mestra</h3>
+      <p id="pwd-modal-desc" style="margin:0 0 16px; font-size:12px; color:var(--text-muted); line-height:1.4;">Digite uma senha mestra (mínimo de 4 caracteres) para proteger o aplicativo.</p>
+      
+      <div id="pwd-field-old" style="margin-bottom:12px; display:none;">
+        <label id="lbl-pwd-old" style="font-size:11.5px; color:var(--text-dim); display:block; margin-bottom:4px;">Senha Atual</label>
+        <input type="password" id="inp-pwd-old" class="ui-input" style="width:100%; padding:8px 10px; font-size:13px;">
+      </div>
+      
+      <div id="pwd-field-new" style="margin-bottom:12px;">
+        <label id="lbl-pwd-new" style="font-size:11.5px; color:var(--text-dim); display:block; margin-bottom:4px;">Nova Senha</label>
+        <input type="password" id="inp-pwd-new" class="ui-input" style="width:100%; padding:8px 10px; font-size:13px;" placeholder="Pelo menos 4 caracteres">
+      </div>
+
+      <div id="pwd-field-confirm" style="margin-bottom:14px;">
+        <label id="lbl-pwd-confirm" style="font-size:11.5px; color:var(--text-dim); display:block; margin-bottom:4px;">Confirmar Senha</label>
+        <input type="password" id="inp-pwd-confirm" class="ui-input" style="width:100%; padding:8px 10px; font-size:13px;" placeholder="Digite a senha novamente">
+      </div>
+
+      <div id="pwd-modal-err" style="color:var(--danger); font-size:11.5px; margin-bottom:12px; min-height:16px;"></div>
+
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="action" id="btn-pwd-cancel" style="padding:6px 14px; font-size:12px; flex:0;">Cancelar</button>
+        <button class="action primary" id="btn-pwd-confirm" style="padding:6px 18px; font-size:12px; flex:0;">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const I18N_SETTINGS = {
+  en: {
+    tabHotkeys: 'Hotkeys',
+    tabAppearance: 'Appearance & UI',
+    tabAuto: 'Automation & Rules',
+    tabProxy: 'Network & Proxy',
+    tabMihomo: 'Mihomo Core',
+    hotkeysTitle: 'Global Hotkeys',
+    hotkeysHint: 'Click a hotkey, then press the new combination. Esc cancels.',
+    resetDefaults: 'Reset defaults',
+    save: 'Save',
+    appearanceTitle: 'Appearance & Display',
+    appearanceHint: 'Customize theme colors, interface language, and controls.',
+    colorThemeTitle: 'Color Theme',
+    darkThemeTitle: 'Dark Theme',
+    darkThemeDesc: 'Immersive dark theme to protect vision in low-light environments.',
+    lightThemeTitle: 'Light Theme',
+    lightThemeDesc: 'High-contrast bright theme, crisp text for daytime office work.',
+    systemThemeTitle: 'Follow System',
+    systemThemeDesc: 'Automatically switch based on operating system theme preference.',
+    langSectionTitle: 'Language',
+    langPtTitle: '🇧🇷 Português (Brasil)',
+    langPtDesc: 'Set application interface language to Brazilian Portuguese.',
+    langEnTitle: '🇺🇸 English (US)',
+    langEnDesc: 'Set application interface language to English.',
+    langZhTitle: '🇨🇳 简体中文 (Chinese)',
+    langZhDesc: '设置应用程序界面语言为简体中文。',
+    layoutTitle: 'Layout & Controls',
+    layoutCenterTitle: 'Left-Bottom Unified Control Center',
+    layoutCenterDesc: 'Floating widgets have been consolidated into the left-bottom ⚙ button to maximize browsing space.',
+    autoTitle: 'Automation & Auto-Allow',
+    autoHint: 'Automatically approve supported permission and action prompts on allowed websites.',
+    autoMasterTitle: 'Enable Auto-Approval',
+    autoMasterDesc: 'Turns automatic approval prompts on or off. Off means Muse will not click approval buttons.',
+    autoAllowAllTitle: 'Allow All Actions',
+    autoAllowAllDesc: 'Approve every detected action on an allowed site, ignoring individual action filters.',
+    autoWidgetTitle: 'On-Screen Controls',
+    autoWidgetDesc: 'Show the Auto-Approval status and quick controls on supported pages.',
+    globalActionPermsTitle: 'Global Action Permissions',
+    actConnectorsTitle: 'App / Connector Actions',
+    actConnectorsDesc: 'Connection, authorization, integration, and plugin approval prompts.',
+    actFileTitle: 'File and Data Access',
+    actFileDesc: 'Prompts to access, upload, download, read, or write files and documents.',
+    actLinksTitle: 'External Navigation',
+    actLinksDesc: 'Prompts to open links, URLs, websites, tabs, or windows outside the chat.',
+    actCodeTitle: 'Code Execution',
+    actCodeDesc: 'Prompts to run code, scripts, shell commands, or terminal actions.',
+    actMediaTitle: 'Microphone and Media',
+    actMediaDesc: 'Microphone, camera, audio, and other media permission prompts.',
+    perSiteRulesTitle: 'Per-Website Rules',
+    perSiteRulesDesc: 'A website rule overrides the global action setting for that website.',
+    addBtn: 'Add',
+    proxyTitle: 'Network & Proxy Settings',
+    proxyHint: 'Choose a network proxy policy. Adaptive system mode is enabled by default.',
+    connModeTitle: 'Connection Mode',
+    modeSystemTitle: 'Adaptive System Proxy / TUN Virtual Card (Default Recommended)',
+    modeSystemDesc: 'Automatically detects Clash/V2Ray/Surge TUN virtual cards and Windows system proxy settings.',
+    modeCustomTitle: 'Custom Proxy Override (Specify Address & Port)',
+    modeCustomDesc: 'Directly forward traffic to a specified local/LAN proxy server.',
+    modeDirectTitle: 'Direct Connection (No Proxy)',
+    modeDirectDesc: 'Bypass any proxy settings and connect directly to the destination site.',
+    modeMihomoTitle: 'Embedded Mihomo Proxy Engine (Airport Subscription & Multi-Account Isolation)',
+    modeMihomoDesc: 'Embedded lightweight Mihomo core manages airport subscriptions, allocating dedicated ports and fallback queues per profile for physical IP isolation.',
+    badgeMihomo: 'Account IP Isolation',
+    recommendedBadge: 'Recommended',
+    proxyTypeLabel: 'Type:',
+    proxyHostLabel: 'Host:',
+    proxyPortLabel: 'Port:',
+    proxySaveBtn: 'Save & Apply Proxy Settings',
+    connectorSecTitle: 'Connectors & Third-Party Auth (第三方连接器与安全授权)',
+    connCardTitle: 'Google Account Connection & Security Unlock (Google 账号连接与安全风控解除)',
+    connCardDesc: 'Google policy (RFC 8252) blocks password entry inside embedded desktop windows. We recommend signing into muse.ai in your default browser to connect Google, then press F5 in Muse to sync. If previously blocked, you can reset Google session flags below.',
+    btnOpenMuseText: 'Open muse.ai in Default Browser',
+    btnResetGoogleText: 'Reset Google Session Cache',
+    tabSecurity: 'Security & Lock',
+    securityTitle: 'Security & Screen Lock',
+    securityHint: 'Protect your confidential conversations and accounts with a master lock password.',
+    masterLockTitle: 'Master Lock (锁屏保护)',
+    lockStatusDisabled: 'Master password screen lock is currently disabled.',
+    lockStatusEnabled: 'Screen lock is active and protecting your sessions.',
+    badgeDisabled: 'Disabled',
+    badgeEnabled: 'Enabled',
+    btnSetupLockText: 'Set Master Password',
+    btnChangePwdText: 'Change Password',
+    btnLockNowText: 'Lock Now',
+    btnDisableLockText: 'Disable Lock',
+    autoLockSecTitle: 'Auto-Lock (无操作定时自动锁屏)',
+    autoLockEnableLabel: 'Enable Auto-Lock on Idle',
+    autoLockEnableDesc: 'Automatically lock the screen after a period of user inactivity.',
+    autoLockDurationLabel: 'Lock After Inactivity',
+    autoLockDurationDesc: 'Select how long to wait before locking interface.',
+    btnSaveAutoLockText: 'Save Settings',
+    lockShortcutSecTitle: 'Lock Shortcut (快捷键锁屏)',
+    lockShortcutLabel: 'Global Lock Shortcut',
+    lockShortcutDesc: 'Press this shortcut anywhere in the system to immediately lock the screen.',
+    linkGotoHotkeysText: 'Configure shortcut in Hotkeys tab (在快捷键标签页中修改)',
+    modalTitleSetup: 'Set Master Password',
+    modalDescSetup: 'Enter a master password (minimum 4 characters) to secure the app.',
+    modalTitleChange: 'Change Master Password',
+    modalDescChange: 'Verify your current password, then enter a new master password.',
+    modalTitleDisable: 'Disable Master Lock',
+    modalDescDisable: 'Enter your current password to disable screen lock.',
+    modalLblOldPwd: 'Current Password',
+    modalLblNewPwd: 'New Password',
+    modalLblConfirmPwd: 'Confirm Password',
+    modalBtnCancel: 'Cancel',
+    modalBtnConfirm: 'Confirm',
+    errPwdMismatch: 'Passwords do not match.',
+    errPwdLength: 'Password must be at least 4 characters.',
+    errPwdRequired: 'Password cannot be empty.',
+  },
+  'zh-CN': {
+    tabHotkeys: '快捷键',
+    tabAppearance: '外观与语言',
+    tabAuto: '自动化规则',
+    tabProxy: '常规网络',
+    tabMihomo: 'Mihomo 代理内核',
+    tabSecurity: '安全与锁屏',
+    hotkeysTitle: '全局快捷键',
+    hotkeysHint: '点击快捷键输入框，直接按下新的键盘按键组合；按 Esc 键可取消。',
+    resetDefaults: '恢复默认值',
+    save: '保存修改',
+    appearanceTitle: '外观与界面设置',
+    appearanceHint: '定制颜色主题、界面显示语言与控件显示规则。',
+    colorThemeTitle: '主题风格 (Color Theme)',
+    darkThemeTitle: '深色模式 (Dark Theme)',
+    darkThemeDesc: '沉浸式暗黑调配色，保护视力，适合夜间或低光照环境下专注使用。',
+    lightThemeTitle: '浅色模式 (Light Theme)',
+    lightThemeDesc: '高清晰明亮雅致配色，文字锐利清晰，适合日光环境和明亮办公场景。',
+    systemThemeTitle: '跟随系统 (Follow System)',
+    systemThemeDesc: '跟随操作系统的深浅色模式自动切换。',
+    langSectionTitle: '界面语言 (Language)',
+    langPtTitle: '🇧🇷 Português (Brasil)',
+    langPtDesc: '将应用程序界面语言设置为巴西葡萄牙语。',
+    langEnTitle: '🇺🇸 English (US)',
+    langEnDesc: 'Set application interface language to English.',
+    langZhTitle: '🇨🇳 简体中文 (Chinese)',
+    langZhDesc: '设置应用程序界面语言为简体中文。',
+    layoutTitle: '界面布局与交互',
+    layoutCenterTitle: '左下角集成控制中心 (Left-Bottom Unified Center)',
+    layoutCenterDesc: '右上角及右下角悬浮按钮已彻底移除以最大化释放网页可视空间；所有自动化授权、网络代理与外观设置均已聚合至左下角 ⚙ 按钮。',
+    autoTitle: '自动化审批与行为控制',
+    autoHint: '自动同意支持的权限和操作提示。这些控制仅在当前网页上生效，不授予外部账户权限。',
+    autoMasterTitle: '启用自动同意总控 (Master Switch)',
+    autoMasterDesc: '开启或关闭自动审批提示。关闭后 Muse 将不再自动点击同意按钮。',
+    autoAllowAllTitle: '一键允许所有行为 (Allow All)',
+    autoAllowAllDesc: '在允许的网站上自动批准所有检测到的操作，忽略细分动作过滤。',
+    autoWidgetTitle: '屏幕状态与指示',
+    autoWidgetDesc: '在支持的页面左下角显示自动审批状态徽章与快捷控制。',
+    globalActionPermsTitle: '全局动作授权范围',
+    actConnectorsTitle: '应用集成 / 插件授权 (Connectors)',
+    actConnectorsDesc: '连接、第三方授权、插件与集成应用相关审批提示。',
+    actFileTitle: '文件与数据访问 (File Access)',
+    actFileDesc: '访问、上传、下载、读取或写入本地文件与文档的提示。',
+    actLinksTitle: '外部链接与窗口跳转 (External Links)',
+    actLinksDesc: '在会话外部打开链接、跳转网址、新标签页或弹窗的提示。',
+    actCodeTitle: '代码执行与脚本运行 (Code Execution)',
+    actCodeDesc: '运行代码、脚本、Shell 命令或终端操作的相关提示。',
+    actMediaTitle: '麦克风与媒体访问 (Media Permissions)',
+    actMediaDesc: '麦克风、摄像头、音频与其他多媒体权限申请提示。',
+    perSiteRulesTitle: '分网站独立规则',
+    perSiteRulesDesc: '网站专属规则将覆盖全局设置。“始终允许”将在此网站启用自动审批。',
+    addBtn: '添加',
+    proxyTitle: '网络代理配置',
+    proxyHint: '选择网络代理策略。默认开启自适应模式，自动兼容 TUN 虚拟网卡与系统代理，多设备免配置直接联网。',
+    connModeTitle: '连接模式 (Connection Mode)',
+    modeSystemTitle: '自适应系统网络与 TUN 虚拟网卡 (默认推荐)',
+    modeSystemDesc: '自动探测系统全局代理与 Clash/V2Ray/Surge/Sing-box 等 TUN 虚拟网卡网关，开箱即用免配置。',
+    modeCustomTitle: '手动代理覆盖 (指定本地/局域网代理地址)',
+    modeCustomDesc: '强制指定 HTTP / SOCKS5 代理地址与端口（如本机 7897/7890 端口）。',
+    modeDirectTitle: '直接连接 (Direct Connection)',
+    modeDirectDesc: '绕过任何系统代理或 VPN，客户端直接发起网络请求。',
+    modeMihomoTitle: '内置 Mihomo 智能分流 (机场订阅与多账号独立队列)',
+    modeMihomoDesc: '内置轻量 Mihomo 内核托管机场订阅，自动为每个 Muse 账号分配独立端口和故障自动转移节点队列，实现真正物理级出口 IP 隔离。',
+    badgeMihomo: '多账号出口隔离',
+    recommendedBadge: '推荐 · 默认开箱即用',
+    proxyTypeLabel: '代理协议 (Type)',
+    proxyHostLabel: '代理服务器 (Host)',
+    proxyPortLabel: '代理端口 (Port)',
+    proxySaveBtn: '保存并立即生效',
+    connectorSecTitle: '第三方连接器与安全授权 (Connectors & OAuth)',
+    connCardTitle: 'Google 账号连接与安全风控解除',
+    connCardDesc: 'Google 官方安全规范（RFC 8252）禁止在桌面客户端内嵌窗口直接输入密码登录。建议在默认浏览器中登录 muse.ai 绑定 Google 账号，绑定后在客户端按 F5 刷新即可同步。若曾被 Google 风控拦截，可一键重置会话缓存。',
+    btnOpenMuseText: '在默认浏览器打开 muse.ai',
+    btnResetGoogleText: '重置 Google 登录与风控缓存',
+    securityTitle: '安全与锁屏保护',
+    securityHint: '设置主密码保护您的机密对话与多账号数据，离开电脑时自动或快捷键锁屏。',
+    masterLockTitle: '主锁屏保护 (Master Lock)',
+    lockStatusDisabled: '主密码锁屏保护当前处于停用状态。',
+    lockStatusEnabled: '主密码锁屏保护已启用，正在保护您的会话安全。',
+    badgeDisabled: '未启用',
+    badgeEnabled: '已启用',
+    btnSetupLockText: '设置主密码并启用',
+    btnChangePwdText: '修改主密码',
+    btnLockNowText: '立即锁屏',
+    btnDisableLockText: '停用锁屏',
+    autoLockSecTitle: '无操作自动锁屏 (Auto-Lock)',
+    autoLockEnableLabel: '启用空闲无操作自动锁屏',
+    autoLockEnableDesc: '当检测到键盘与鼠标在设定的时长内无任何活动时，自动锁定桌面界面。',
+    autoLockDurationLabel: '无操作超时锁定时间',
+    autoLockDurationDesc: '选择系统或应用空闲多久后自动进入锁屏状态。',
+    btnSaveAutoLockText: '保存设置',
+    lockShortcutSecTitle: '锁屏全局快捷键 (Shortcut)',
+    lockShortcutLabel: '全局快速锁屏组合键',
+    lockShortcutDesc: '在系统的任意界面按下该快捷键，即刻最小化并拉起全屏安全锁。',
+    linkGotoHotkeysText: '在快捷键标签页中自定义修改',
+    modalTitleSetup: '设置主密码',
+    modalDescSetup: '请输入至少 4 位主密码以启用锁屏保护。',
+    modalTitleChange: '修改主密码',
+    modalDescChange: '请输入当前密码以验证身份，随后设置新的主密码。',
+    modalTitleDisable: '停用锁屏保护',
+    modalDescDisable: '请输入当前主密码以停用锁屏保护功能。',
+    modalLblOldPwd: '当前主密码',
+    modalLblNewPwd: '新主密码',
+    modalLblConfirmPwd: '确认新密码',
+    modalBtnCancel: '取消',
+    modalBtnConfirm: '确认',
+    errPwdMismatch: '两次输入的密码不一致。',
+    errPwdLength: '密码长度至少需 4 个字符。',
+    errPwdRequired: '密码不能为空。',
+  },
+  'pt-BR': {
+    tabHotkeys: 'Atalhos',
+    tabAppearance: 'Aparência e Idioma',
+    tabAuto: 'Automação e Regras',
+    tabProxy: 'Rede e Proxy',
+    tabMihomo: 'Núcleo Mihomo',
+    tabSecurity: 'Segurança e Bloqueio',
+    hotkeysTitle: 'Atalhos Globais',
+    hotkeysHint: 'Clique em um atalho e pressione a nova combinação de teclas. Esc cancela.',
+    resetDefaults: 'Restaurar padrões',
+    save: 'Salvar',
+    appearanceTitle: 'Aparência e Exibição',
+    appearanceHint: 'Personalize as cores do tema, o idioma da interface e os controles.',
+    colorThemeTitle: 'Tema de Cores',
+    darkThemeTitle: 'Tema Escuro',
+    darkThemeDesc: 'Tema escuro imersivo que protege a visão, ideal para ambientes noturnos ou com pouca iluminação.',
+    lightThemeTitle: 'Tema Claro',
+    lightThemeDesc: 'Tema claro de alto contraste com texto nítido, ideal para ambientes bem iluminados e trabalho diurno.',
+    systemThemeTitle: 'Seguir o Sistema',
+    systemThemeDesc: 'Alterna automaticamente entre claro e escuro conforme o tema do sistema operacional.',
+    langSectionTitle: 'Idioma da Interface',
+    langPtTitle: '🇧🇷 Português (Brasil)',
+    langPtDesc: 'Definir o idioma da interface do aplicativo para Português (Brasil).',
+    langEnTitle: '🇺🇸 English (US)',
+    langEnDesc: 'Set application interface language to English.',
+    langZhTitle: '🇨🇳 简体中文 (Chinese)',
+    langZhDesc: '设置应用程序界面语言为简体中文。',
+    layoutTitle: 'Layout e Controles',
+    layoutCenterTitle: 'Central de Controle Unificada (Canto Inferior Esquerdo)',
+    layoutCenterDesc: 'Os botões flutuantes foram consolidados no botão ⚙ no canto inferior esquerdo para maximizar a área visível da página; acesse automação, proxy de rede e aparência a qualquer momento por lá.',
+    autoTitle: 'Automação e Aprovação Automática',
+    autoHint: 'Aprova automaticamente solicitações de permissão e ações compatíveis nos sites permitidos. Esses controles afetam apenas a página atual.',
+    autoMasterTitle: 'Ativar Aprovação Automática',
+    autoMasterDesc: 'Ativa ou desativa a aprovação automática de avisos. Quando desativado, o Muse não clicará em botões de aprovação.',
+    autoAllowAllTitle: 'Permitir Todas as Ações',
+    autoAllowAllDesc: 'Aprova todas as ações detectadas em um site permitido, ignorando os filtros individuais de ação.',
+    autoWidgetTitle: 'Controles na Tela',
+    autoWidgetDesc: 'Exibe o indicador de aprovação automática e controles rápidos nas páginas compatíveis.',
+    globalActionPermsTitle: 'Permissões Globais de Ação',
+    actConnectorsTitle: 'Ações de Apps / Conectores',
+    actConnectorsDesc: 'Avisos de conexão, autorização, integração e aprovação de plugins.',
+    actFileTitle: 'Acesso a Arquivos e Dados',
+    actFileDesc: 'Avisos para acessar, enviar, baixar, ler ou gravar arquivos e documentos.',
+    actLinksTitle: 'Navegação Externa',
+    actLinksDesc: 'Avisos para abrir links, URLs, sites, abas ou janelas fora do chat.',
+    actCodeTitle: 'Execução de Código',
+    actCodeDesc: 'Avisos para executar códigos, scripts, comandos de shell ou ações de terminal.',
+    actMediaTitle: 'Microfone e Mídia',
+    actMediaDesc: 'Solicitações de permissão de microfone, câmera, áudio e outras mídias.',
+    perSiteRulesTitle: 'Regras por Site',
+    perSiteRulesDesc: 'Uma regra de site substitui a configuração global de ações para aquele domínio.',
+    addBtn: 'Adicionar',
+    proxyTitle: 'Configurações de Rede e Proxy',
+    proxyHint: 'Escolha a política de proxy de rede. O modo adaptativo vem ativado por padrão, compatível com placa virtual TUN e proxy do sistema.',
+    connModeTitle: 'Modo de Conexão',
+    modeSystemTitle: 'Proxy do Sistema Adaptativo / Placa Virtual TUN (Recomendado)',
+    modeSystemDesc: 'Detecta automaticamente placas virtuais TUN (Clash/V2Ray/Surge) e as configurações de proxy do sistema Windows.',
+    modeCustomTitle: 'Proxy Local/LAN Manual (Especificar Endereço e Porta)',
+    modeCustomDesc: 'Encaminha o tráfego diretamente para um servidor proxy HTTP / SOCKS5 local ou na rede local.',
+    modeDirectTitle: 'Conexão Direta (Sem Proxy)',
+    modeDirectDesc: 'Ignora qualquer proxy ou VPN do sistema e conecta diretamente à internet.',
+    modeMihomoTitle: 'Mihomo Integrado (Assinaturas e Fila Isolada por Conta)',
+    modeMihomoDesc: 'Núcleo leve Mihomo integrado para gerenciar assinaturas, alocando portas dedicadas e filas de failover automático para cada conta com isolamento físico de IP.',
+    badgeMihomo: 'Isolamento de IP por Conta',
+    recommendedBadge: 'Recomendado · Padrão',
+    proxyTypeLabel: 'Protocolo do Proxy',
+    proxyHostLabel: 'Servidor Proxy (Host)',
+    proxyPortLabel: 'Porta do Proxy',
+    proxySaveBtn: 'Salvar e Aplicar Agora',
+    connectorSecTitle: 'Conectores e Autorização OAuth',
+    connCardTitle: 'Conexão de Conta Google e Desbloqueio de Segurança',
+    connCardDesc: 'As políticas de segurança do Google (RFC 8252) bloqueiam o login por senha em janelas incorporadas. Recomendamos fazer login em muse.ai no navegador padrão para vincular sua conta Google e depois pressionar F5 no Muse para sincronizar. Se houver bloqueio prévio, redefina o cache de sessão abaixo.',
+    btnOpenMuseText: 'Abrir muse.ai no Navegador Padrão',
+    btnResetGoogleText: 'Redefinir Cache de Login Google',
+    securityTitle: 'Segurança e Bloqueio de Tela',
+    securityHint: 'Proteja suas conversas confidenciais e contas com uma senha mestra de bloqueio.',
+    masterLockTitle: 'Bloqueio Mestre',
+    lockStatusDisabled: 'O bloqueio de tela com senha mestra está desativado no momento.',
+    lockStatusEnabled: 'O bloqueio de tela está ativo e protegendo suas sessões.',
+    badgeDisabled: 'Desativado',
+    badgeEnabled: 'Ativado',
+    btnSetupLockText: 'Definir Senha Mestra',
+    btnChangePwdText: 'Alterar Senha',
+    btnLockNowText: 'Bloquear Agora',
+    btnDisableLockText: 'Desativar Bloqueio',
+    autoLockSecTitle: 'Bloqueio Automático por Inatividade',
+    autoLockEnableLabel: 'Ativar Bloqueio Automático',
+    autoLockEnableDesc: 'Bloqueia a tela automaticamente após um período de inatividade do usuário.',
+    autoLockDurationLabel: 'Bloquear Após Inatividade',
+    autoLockDurationDesc: 'Escolha quanto tempo aguardar antes de bloquear a interface.',
+    btnSaveAutoLockText: 'Salvar Configurações',
+    lockShortcutSecTitle: 'Atalho de Bloqueio',
+    lockShortcutLabel: 'Atalho Global de Bloqueio',
+    lockShortcutDesc: 'Pressione este atalho em qualquer lugar do sistema para bloquear a tela imediatamente.',
+    linkGotoHotkeysText: 'Configurar atalho na aba Atalhos',
+    modalTitleSetup: 'Definir Senha Mestra',
+    modalDescSetup: 'Digite uma senha mestra (mínimo de 4 caracteres) para proteger o aplicativo.',
+    modalTitleChange: 'Alterar Senha Mestra',
+    modalDescChange: 'Confirme sua senha atual e depois digite uma nova senha mestra.',
+    modalTitleDisable: 'Desativar Bloqueio Mestre',
+    modalDescDisable: 'Digite sua senha atual para desativar o bloqueio de tela.',
+    modalLblOldPwd: 'Senha Atual',
+    modalLblNewPwd: 'Nova Senha',
+    modalLblConfirmPwd: 'Confirmar Senha',
+    modalBtnCancel: 'Cancelar',
+    modalBtnConfirm: 'Confirmar',
+    errPwdMismatch: 'As senhas não coincidem.',
+    errPwdLength: 'A senha deve ter pelo menos 4 caracteres.',
+    errPwdRequired: 'A senha não pode ficar em branco.',
+  }
+};
+
+function getSettingsT(loc) {
+  const key = (loc === 'zh-CN' || loc === 'en' || loc === 'pt-BR') ? loc : 'pt-BR';
+  return I18N_SETTINGS[key] || I18N_SETTINGS['pt-BR'];
+}
+
+function setLabelText(el, text) {
+  if (!el || text === undefined || text === null) return;
+  const lbl = el.querySelector('.tab-label, .btn-label, .sec-label, .lbl-text');
+  if (lbl) lbl.textContent = text;
+  else el.textContent = text;
+}
+
+function applySettingsLocale(loc) {
+  const lang = (loc === 'zh-CN' || loc === 'en' || loc === 'pt-BR') ? loc : 'pt-BR';
+  const t = I18N_SETTINGS[lang];
+  if (!t) return;
+
+  const tabHotkeysBtn = document.getElementById('tab-hotkeys-btn');
+  const tabAppearanceBtn = document.getElementById('tab-appearance-btn');
+  const tabAutoBtn = document.getElementById('tab-auto-btn');
+  const tabProxyBtn = document.getElementById('tab-proxy-btn');
+  const tabMihomoBtn = document.getElementById('tab-mihomo-btn');
+  setLabelText(tabHotkeysBtn, t.tabHotkeys);
+  setLabelText(tabAppearanceBtn, t.tabAppearance);
+  setLabelText(tabAutoBtn, t.tabAuto);
+  setLabelText(tabProxyBtn, t.tabProxy);
+  if (tabMihomoBtn && t.tabMihomo) setLabelText(tabMihomoBtn, t.tabMihomo);
+
+  const h2Hotkeys = document.getElementById('h2-hotkeys');
+  if (h2Hotkeys) h2Hotkeys.textContent = t.hotkeysTitle;
+  const hintHotkeys = document.getElementById('hint-hotkeys');
+  if (hintHotkeys) hintHotkeys.textContent = t.hotkeysHint;
+  setLabelText(document.getElementById('reset'), t.resetDefaults);
+  setLabelText(document.getElementById('save'), t.save);
+
+  const h2App = document.getElementById('h2-appearance');
+  if (h2App) h2App.textContent = t.appearanceTitle;
+  const hintApp = document.getElementById('hint-appearance');
+  if (hintApp) hintApp.textContent = t.appearanceHint;
+  setLabelText(document.getElementById('sec-title-theme'), t.colorThemeTitle);
+  setLabelText(document.querySelector('label[for="rad-theme-dark"]'), t.darkThemeTitle);
+  const descDark = document.querySelector('#card-theme-dark .theme-mode-desc');
+  if (descDark) descDark.textContent = t.darkThemeDesc;
+  setLabelText(document.querySelector('label[for="rad-theme-light"]'), t.lightThemeTitle);
+  const descLight = document.querySelector('#card-theme-light .theme-mode-desc');
+  if (descLight) descLight.textContent = t.lightThemeDesc;
+  setLabelText(document.getElementById('lbl-theme-system'), t.systemThemeTitle);
+  const descSys = document.getElementById('desc-theme-system');
+  if (descSys) descSys.textContent = t.systemThemeDesc;
+
+  setLabelText(document.getElementById('sec-title-lang'), t.langSectionTitle);
+  const descLangPt = document.getElementById('desc-lang-pt');
+  if (descLangPt && t.langPtDesc) descLangPt.textContent = t.langPtDesc;
+  const descLangEn = document.getElementById('desc-lang-en');
+  if (descLangEn) descLangEn.textContent = t.langEnDesc;
+  const descLangZh = document.getElementById('desc-lang-zh');
+  if (descLangZh) descLangZh.textContent = t.langZhDesc;
+
+  setLabelText(document.getElementById('sec-title-layout'), t.layoutTitle);
+  const txtLayoutTitle = document.getElementById('txt-layout-title');
+  if (txtLayoutTitle) txtLayoutTitle.textContent = t.layoutCenterTitle;
+  const txtLayoutSub = document.getElementById('txt-layout-sub');
+  if (txtLayoutSub) txtLayoutSub.textContent = t.layoutCenterDesc;
+
+  const h2Auto = document.getElementById('h2-auto');
+  if (h2Auto) h2Auto.textContent = t.autoTitle;
+  const hintAuto = document.getElementById('hint-auto');
+  if (hintAuto) hintAuto.textContent = t.autoHint;
+  const lblAutoMaster = document.getElementById('lbl-auto-master');
+  if (lblAutoMaster) lblAutoMaster.textContent = t.autoMasterTitle;
+  const descAutoMaster = document.getElementById('desc-auto-master');
+  if (descAutoMaster) descAutoMaster.textContent = t.autoMasterDesc;
+  const lblAutoAll = document.getElementById('lbl-auto-allowall');
+  if (lblAutoAll) lblAutoAll.textContent = t.autoAllowAllTitle;
+  const descAutoAll = document.getElementById('desc-auto-allowall');
+  if (descAutoAll) descAutoAll.textContent = t.autoAllowAllDesc;
+  const lblAutoWidget = document.getElementById('lbl-auto-widget');
+  if (lblAutoWidget) lblAutoWidget.textContent = t.autoWidgetTitle;
+  const descAutoWidget = document.getElementById('desc-auto-widget');
+  if (descAutoWidget) descAutoWidget.textContent = t.autoWidgetDesc;
+
+  setLabelText(document.getElementById('sec-title-act'), t.globalActionPermsTitle);
+  const lblActConn = document.getElementById('lbl-act-connectors');
+  if (lblActConn) lblActConn.textContent = t.actConnectorsTitle;
+  const descActConn = document.getElementById('desc-act-connectors');
+  if (descActConn) descActConn.textContent = t.actConnectorsDesc;
+  const lblActFile = document.getElementById('lbl-act-file');
+  if (lblActFile) lblActFile.textContent = t.actFileTitle;
+  const descActFile = document.getElementById('desc-act-file');
+  if (descActFile) descActFile.textContent = t.actFileDesc;
+  const lblActLinks = document.getElementById('lbl-act-links');
+  if (lblActLinks) lblActLinks.textContent = t.actLinksTitle;
+  const descActLinks = document.getElementById('desc-act-links');
+  if (descActLinks) descActLinks.textContent = t.actLinksDesc;
+  const lblActCode = document.getElementById('lbl-act-code');
+  if (lblActCode) lblActCode.textContent = t.actCodeTitle;
+  const descActCode = document.getElementById('desc-act-code');
+  if (descActCode) descActCode.textContent = t.actCodeDesc;
+  const lblActMedia = document.getElementById('lbl-act-media');
+  if (lblActMedia) lblActMedia.textContent = t.actMediaTitle;
+  const descActMedia = document.getElementById('desc-act-media');
+  if (descActMedia) descActMedia.textContent = t.actMediaDesc;
+
+  setLabelText(document.getElementById('sec-title-sites'), t.perSiteRulesTitle);
+  const descSites = document.getElementById('desc-sites-rules');
+  if (descSites) descSites.textContent = t.perSiteRulesDesc;
+  setLabelText(document.getElementById('site-add-btn'), t.addBtn);
+
+  const h2Proxy = document.getElementById('h2-proxy');
+  if (h2Proxy) h2Proxy.textContent = t.proxyTitle;
+  const hintProxy = document.getElementById('hint-proxy');
+  if (hintProxy) hintProxy.textContent = t.proxyHint;
+  setLabelText(document.getElementById('sec-title-proxy-mode'), t.connModeTitle);
+  setLabelText(document.getElementById('lbl-mode-system'), t.modeSystemTitle);
+  const badgeSys = document.getElementById('badge-mode-system');
+  if (badgeSys) badgeSys.textContent = t.recommendedBadge;
+  const descModeSys = document.getElementById('desc-mode-system');
+  if (descModeSys) descModeSys.textContent = t.modeSystemDesc;
+  setLabelText(document.getElementById('lbl-mode-custom'), t.modeCustomTitle);
+  const descModeCustom = document.getElementById('desc-mode-custom');
+  if (descModeCustom) descModeCustom.textContent = t.modeCustomDesc;
+  setLabelText(document.getElementById('lbl-mode-direct'), t.modeDirectTitle);
+  const descModeDirect = document.getElementById('desc-mode-direct');
+  if (descModeDirect) descModeDirect.textContent = t.modeDirectDesc;
+  if (t.modeMihomoTitle) setLabelText(document.getElementById('lbl-mode-mihomo'), t.modeMihomoTitle);
+  const badgeMihomo = document.getElementById('badge-mode-mihomo');
+  if (badgeMihomo && t.badgeMihomo) badgeMihomo.textContent = t.badgeMihomo;
+  const descModeMihomo = document.getElementById('desc-mode-mihomo');
+  if (descModeMihomo && t.modeMihomoDesc) descModeMihomo.textContent = t.modeMihomoDesc;
+  const lblProxyType = document.getElementById('lbl-proxy-type');
+  if (lblProxyType) lblProxyType.textContent = t.proxyTypeLabel;
+  const lblProxyHost = document.getElementById('lbl-proxy-host');
+  if (lblProxyHost) lblProxyHost.textContent = t.proxyHostLabel;
+  const lblProxyPort = document.getElementById('lbl-proxy-port');
+  if (lblProxyPort) lblProxyPort.textContent = t.proxyPortLabel;
+  setLabelText(document.getElementById('btn-save-proxy'), t.proxySaveBtn);
+
+  setLabelText(document.getElementById('tab-security-btn'), t.tabSecurity);
+
+  setLabelText(document.getElementById('sec-title-connector'), t.connectorSecTitle);
+  const txtConnTitle = document.getElementById('txt-conn-title');
+  if (txtConnTitle) txtConnTitle.textContent = t.connCardTitle;
+  const txtConnDesc = document.getElementById('txt-conn-desc');
+  if (txtConnDesc) txtConnDesc.textContent = t.connCardDesc;
+  setLabelText(document.getElementById('btn-open-muse-browser'), t.btnOpenMuseText);
+  setLabelText(document.getElementById('btn-reset-google-cache'), t.btnResetGoogleText);
+
+  const h2Sec = document.getElementById('h2-security');
+  if (h2Sec) h2Sec.textContent = t.securityTitle;
+  const hintSec = document.getElementById('hint-security');
+  if (hintSec) hintSec.textContent = t.securityHint;
+  setLabelText(document.getElementById('sec-title-master-lock'), t.masterLockTitle);
+  setLabelText(document.getElementById('btn-setup-lock'), t.btnSetupLockText);
+  setLabelText(document.getElementById('btn-change-pwd'), t.btnChangePwdText);
+  setLabelText(document.getElementById('btn-lock-now'), t.btnLockNowText);
+  setLabelText(document.getElementById('btn-disable-lock'), t.btnDisableLockText);
+
+  setLabelText(document.getElementById('sec-title-autolock'), t.autoLockSecTitle);
+  const lblAutoLockEnable = document.getElementById('lbl-autolock-enable');
+  if (lblAutoLockEnable) lblAutoLockEnable.textContent = t.autoLockEnableLabel;
+  const descAutoLockEnable = document.getElementById('desc-autolock-enable');
+  if (descAutoLockEnable) descAutoLockEnable.textContent = t.autoLockEnableDesc;
+  const lblAutoLockDur = document.getElementById('lbl-autolock-duration');
+  if (lblAutoLockDur) lblAutoLockDur.textContent = t.autoLockDurationLabel;
+  const descAutoLockDur = document.getElementById('desc-autolock-duration');
+  if (descAutoLockDur) descAutoLockDur.textContent = t.autoLockDurationDesc;
+  setLabelText(document.getElementById('btn-save-autolock'), t.btnSaveAutoLockText);
+
+  setLabelText(document.getElementById('sec-title-lock-shortcut'), t.lockShortcutSecTitle);
+  const lblLockShortcut = document.getElementById('lbl-lock-shortcut');
+  if (lblLockShortcut) lblLockShortcut.textContent = t.lockShortcutLabel;
+  const descLockShortcut = document.getElementById('desc-lock-shortcut');
+  if (descLockShortcut) descLockShortcut.textContent = t.lockShortcutDesc;
+  const linkGotoHotkeys = document.getElementById('link-goto-hotkeys');
+  if (linkGotoHotkeys) linkGotoHotkeys.textContent = t.linkGotoHotkeysText;
+  const lblPwdOld = document.getElementById('lbl-pwd-old');
+  if (lblPwdOld) lblPwdOld.textContent = t.modalLblOldPwd;
+  const lblPwdNew = document.getElementById('lbl-pwd-new');
+  if (lblPwdNew) lblPwdNew.textContent = t.modalLblNewPwd;
+  const lblPwdConfirm = document.getElementById('lbl-pwd-confirm');
+  if (lblPwdConfirm) lblPwdConfirm.textContent = t.modalLblConfirmPwd;
+  setLabelText(document.getElementById('btn-pwd-cancel'), t.modalBtnCancel);
+  setLabelText(document.getElementById('btn-pwd-confirm'), t.modalBtnConfirm);
+  if (typeof refreshLockState === 'function') refreshLockState();
+}
+
+const api = window.hotkeyAPI;
+let labels = {}, defaults = {};
+let saved = {}, pending = {}, capturing = null;
+
+const pretty = (acc) => String(acc || '').replace('CommandOrControl', 'Ctrl');
+
+function comboFromEvent(e) {
+  const parts = [];
+  if (e.ctrlKey) parts.push('Ctrl');
+  if (e.altKey) parts.push('Alt');
+  if (e.shiftKey) parts.push('Shift');
+  if (e.metaKey) parts.push('Super');
+  let k = e.key;
+  if (k === ' ') k = 'Space';
+  else if (k === 'ArrowUp') k = 'Up';
+  else if (k === 'ArrowDown') k = 'Down';
+  else if (k === 'ArrowLeft') k = 'Left';
+  else if (k === 'ArrowRight') k = 'Right';
+  else if (k.length === 1) k = k.toUpperCase();
+  parts.push(k);
+  return parts.join('+');
+}
+
+const MODIFIER_KEYS = ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'];
+
+function render() {
+  const rows = document.getElementById('rows');
+  rows.innerHTML = '';
+  for (const id of Object.keys(labels)) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.innerHTML = '<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg>';
+    const nameText = document.createElement('span');
+    nameText.textContent = labels[id];
+    name.appendChild(nameText);
+    const btn = document.createElement('button');
+    btn.className = 'key' + (capturing === id ? ' capturing' : '');
+    btn.textContent = capturing === id ? 'Pressione as teclas… (Esc cancela)' : pretty(pending[id]);
+    btn.onclick = () => {
+      capturing = (capturing === id) ? null : id;
+      setMsg('');
+      render();
+    };
+    row.appendChild(name);
+    row.appendChild(btn);
+    rows.appendChild(row);
+  }
+  const dirty = Object.keys(labels).some((id) => pending[id] !== saved[id]);
+  document.getElementById('save').disabled = !dirty;
+}
+
+function setMsg(text, cls) {
+  const m = document.getElementById('msg');
+  m.textContent = text;
+  m.className = cls || '';
+}
+
+window.addEventListener('keydown', (e) => {
+  if (!capturing) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.key === 'Escape') { capturing = null; render(); return; }
+  if (MODIFIER_KEYS.includes(e.key)) return; // wait for the real key
+  const combo = comboFromEvent(e);
+  const clash = Object.keys(pending).find((id) => id !== capturing && pending[id].toLowerCase() === combo.toLowerCase());
+  if (clash) {
+    setMsg(`"${pretty(combo)}" já está em uso por "${labels[clash]}".`, 'err');
+    return;
+  }
+  pending[capturing] = combo;
+  capturing = null;
+  setMsg('');
+  render();
+}, true);
+
+document.getElementById('save').onclick = async () => {
+  setMsg('Salvando…');
+  const res = await api.set(pending);
+  if (res && res.ok) {
+    saved = { ...pending };
+    setMsg('Atalhos salvos.', 'ok');
+  } else {
+    setMsg((res && res.error) || 'Não foi possível salvar os atalhos.', 'err');
+  }
+  render();
+};
+
+document.getElementById('reset').onclick = () => {
+  pending = { ...defaults };
+  capturing = null;
+  setMsg('');
+  render();
+};
+
+// --- Automation Settings Page Logic ---
+const autoApi = window.automationAPI;
+let autoState = null;
+
+function renderAutomationUI() {
+  if (!autoState) return;
+  document.getElementById('chk-auto-master').checked = !!autoState.enabled;
+  document.getElementById('chk-auto-allowall').checked = !!autoState.autoAllowAll;
+  document.getElementById('chk-auto-widget').checked = !!autoState.showOnScreenWidget;
+
+  const acts = autoState.actions || {};
+  document.getElementById('chk-act-connectors').checked = !!acts.connectors;
+  document.getElementById('chk-act-file').checked = !!acts.file_access;
+  document.getElementById('chk-act-links').checked = !!acts.external_links;
+  document.getElementById('chk-act-code').checked = !!acts.code_execution;
+  document.getElementById('chk-act-media').checked = !!acts.media_permissions;
+
+  const sitesList = document.getElementById('site-rules-list');
+  sitesList.innerHTML = '';
+  const sites = autoState.sites || {};
+  const entries = Object.keys(sites);
+
+  if (!entries.length) {
+    sitesList.innerHTML = '<div style="font-size:12px; color:#8a909d;">Nenhuma regra por site configurada.</div>';
+  } else {
+    for (const host of entries) {
+      const allowed = sites[host];
+      const div = document.createElement('div');
+      div.className = 'site-item';
+      const rules = autoState.siteActions?.[host] || {};
+      const actionDefs = [
+        ['connectors', 'Conectores'],
+        ['file_access', 'Arquivos'],
+        ['external_links', 'Links'],
+        ['code_execution', 'Código'],
+        ['media_permissions', 'Mídia']
+      ];
+      // 用 DOM API 构建且 host 一律走 textContent (v1.5.14): 此前 host 未转义
+      // 拼进 innerHTML, 是「站点键入库 -> 设置页执行」的存储型 XSS 链一环。
+      const body = document.createElement('div');
+      body.style.flex = '1';
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex; align-items:center; gap:8px;';
+      const strong = document.createElement('strong');
+      strong.textContent = host;
+      const master = document.createElement('input');
+      master.type = 'checkbox';
+      master.className = 'toggle-switch site-master';
+      master.title = 'Sempre permitir neste site';
+      master.checked = !!allowed;
+      head.appendChild(strong);
+      head.appendChild(master);
+      const acts = document.createElement('div');
+      acts.style.cssText = 'display:flex; flex-wrap:wrap; gap:7px 10px; margin-top:6px;';
+      for (const [key, label] of actionDefs) {
+        const lab = document.createElement('label');
+        lab.style.cssText = 'display:flex; align-items:center; gap:4px; color:#b9bfcc; font-size:11px;';
+        const inp = document.createElement('input');
+        inp.type = 'checkbox';
+        inp.dataset.action = key;
+        inp.checked = rules[key] !== undefined ? !!rules[key] : !!(autoState.actions && autoState.actions[key]);
+        lab.appendChild(inp);
+        lab.appendChild(document.createTextNode(' ' + label));
+        acts.appendChild(lab);
+      }
+      body.appendChild(head);
+      body.appendChild(acts);
+      const delBtnEl = document.createElement('button');
+      delBtnEl.className = 'site-delete';
+      delBtnEl.style.cssText = 'background:none; border:none; color:#ff9a9a; cursor:pointer; font-size:13px;';
+      delBtnEl.textContent = '✕';
+      div.appendChild(body);
+      div.appendChild(delBtnEl);
+      const chk = div.querySelector('.site-master');
+      chk.onchange = (e) => {
+        const checked = e.target.checked;
+        updateAutomation(
+          () => autoApi.toggleSite(host, checked),
+          (s) => { s.sites = { ...(s.sites || {}), [host]: checked }; }
+        );
+      };
+      div.querySelectorAll('input[data-action]').forEach((actionChk) => {
+        actionChk.onchange = (e) => {
+          const key = e.target.dataset.action;
+          const checked = e.target.checked;
+          updateAutomation(
+            () => autoApi.setSiteAction(host, key, checked),
+            (s) => {
+              s.siteActions = { ...(s.siteActions || {}), [host]: { ...(s.siteActions?.[host] || {}), [key]: checked } };
+            }
+          );
+        };
+      });
+      const delBtn = div.querySelector('.site-delete');
+      delBtn.onclick = () => {
+        updateAutomation(
+          () => {
+            const sites = { ...(autoState?.sites || {}) };
+            const siteActions = { ...(autoState?.siteActions || {}) };
+            delete sites[host];
+            delete siteActions[host];
+            return autoApi.set({ sites, siteActions });
+          },
+          (s) => {
+            s.sites = { ...(s.sites || {}) };
+            s.siteActions = { ...(s.siteActions || {}) };
+            delete s.sites[host];
+            delete s.siteActions[host];
+          }
+        );
+      };
+      sitesList.appendChild(div);
+    }
+  }
+}
+
+let autoRefreshVersion = 0;
+let autoWriteQueue = Promise.resolve();
+
+async function refreshAutoState() {
+  if (!autoApi) return;
+  const version = ++autoRefreshVersion;
+  try {
+    const latest = await autoApi.get();
+    // Ignore an older read that finished after a newer refresh/write.
+    if (version !== autoRefreshVersion) return;
+    autoState = latest;
+    renderAutomationUI();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function updateAutomation(write, optimisticUpdate) {
+  if (!autoApi) return Promise.resolve();
+  if (autoState && optimisticUpdate) {
+    optimisticUpdate(autoState);
+    renderAutomationUI();
+  }
+  // Serialize writes so rapid checkbox clicks cannot overwrite each other
+  // with stale state returned by an earlier request.
+  autoWriteQueue = autoWriteQueue.then(async () => {
+    const result = await write();
+    if (result && result.ok === false) throw new Error(result.error || 'Automation setting was rejected');
+    await refreshAutoState();
+  }).catch((err) => {
+    console.error('Could not save automation setting:', err);
+    refreshAutoState();
+  });
+  return autoWriteQueue;
+}
+
+// Bind automation controls
+document.getElementById('chk-auto-master').onchange = (e) => {
+  const checked = e.target.checked;
+  updateAutomation(() => autoApi.set({ enabled: checked }), (s) => { s.enabled = checked; });
+};
+document.getElementById('chk-auto-allowall').onchange = (e) => {
+  const checked = e.target.checked;
+  updateAutomation(() => autoApi.set({ autoAllowAll: checked }), (s) => { s.autoAllowAll = checked; });
+};
+document.getElementById('chk-auto-widget').onchange = (e) => {
+  const checked = e.target.checked;
+  updateAutomation(() => autoApi.set({ showOnScreenWidget: checked }), (s) => { s.showOnScreenWidget = checked; });
+};
+
+for (const [id, key] of [
+  ['chk-act-connectors', 'connectors'],
+  ['chk-act-file', 'file_access'],
+  ['chk-act-links', 'external_links'],
+  ['chk-act-code', 'code_execution'],
+  ['chk-act-media', 'media_permissions'],
+]) {
+  document.getElementById(id).onchange = (e) => {
+    const checked = e.target.checked;
+    updateAutomation(
+      () => autoApi.setAction(key, checked),
+      (s) => { s.actions = { ...(s.actions || {}), [key]: checked }; }
+    );
+  };
+}
+
+document.getElementById('site-add-btn').onclick = () => {
+  const input = document.getElementById('site-add-input');
+  const val = (input.value || '').trim().toLowerCase();
+  if (!val) return;
+  updateAutomation(
+    () => autoApi.toggleSite(val, true),
+    (s) => { s.sites = { ...(s.sites || {}), [val]: true }; }
+  ).then(() => { input.value = ''; });
+};
+
+// Tabs
+const tabHotkeysBtn = document.getElementById('tab-hotkeys-btn');
+const tabAppearanceBtn = document.getElementById('tab-appearance-btn');
+const tabAutoBtn = document.getElementById('tab-auto-btn');
+const tabProxyBtn = document.getElementById('tab-proxy-btn');
+const tabMihomoBtn = document.getElementById('tab-mihomo-btn');
+const tabSecurityBtn = document.getElementById('tab-security-btn');
+const tabHotkeys = document.getElementById('tab-hotkeys');
+const tabAppearance = document.getElementById('tab-appearance');
+const tabAuto = document.getElementById('tab-auto');
+const tabProxy = document.getElementById('tab-proxy');
+const tabMihomo = document.getElementById('tab-mihomo');
+const tabSecurity = document.getElementById('tab-security');
+
+function selectTab(btn, content) {
+  [tabHotkeysBtn, tabAppearanceBtn, tabAutoBtn, tabProxyBtn, tabMihomoBtn, tabSecurityBtn].forEach(b => b && b.classList.remove('active'));
+  [tabHotkeys, tabAppearance, tabAuto, tabProxy, tabMihomo, tabSecurity].forEach(c => c && c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (content) content.classList.add('active');
+}
+
+tabHotkeysBtn.onclick = () => selectTab(tabHotkeysBtn, tabHotkeys);
+tabAppearanceBtn.onclick = () => {
+  selectTab(tabAppearanceBtn, tabAppearance);
+  loadThemeAndUI();
+};
+tabAutoBtn.onclick = () => {
+  selectTab(tabAutoBtn, tabAuto);
+  refreshAutoState();
+};
+tabProxyBtn.onclick = () => {
+  selectTab(tabProxyBtn, tabProxy);
+  loadProxySettings();
+};
+if (tabMihomoBtn) {
+  tabMihomoBtn.onclick = () => {
+    selectTab(tabMihomoBtn, tabMihomo);
+    loadMihomoTabState();
+  };
+}
+if (tabSecurityBtn) {
+  tabSecurityBtn.onclick = () => {
+    selectTab(tabSecurityBtn, tabSecurity);
+    refreshLockState();
+  };
+}
+
+// --- Appearance & UI Settings Logic ---
+const themeApi = window.themeAPI;
+const uiApi = window.uiAPI;
+const cardThemeDark = document.getElementById('card-theme-dark');
+const cardThemeLight = document.getElementById('card-theme-light');
+const cardThemeSystem = document.getElementById('card-theme-system');
+const radThemeDark = document.getElementById('rad-theme-dark');
+const radThemeLight = document.getElementById('rad-theme-light');
+const radThemeSystem = document.getElementById('rad-theme-system');
+const chkAutoHide = document.getElementById('chk-auto-hide-buttons');
+const themeMsg = document.getElementById('theme-msg');
+
+function applySettingsWindowTheme(theme) {
+  if (theme === 'light') {
+    document.body.setAttribute('data-theme', 'light');
+  } else if (theme === 'dark') {
+    document.body.removeAttribute('data-theme');
+  } else {
+    // system
+    const isLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    if (isLight) {
+      document.body.setAttribute('data-theme', 'light');
+    } else {
+      document.body.removeAttribute('data-theme');
+    }
+  }
+}
+
+function updateThemeCardsUI(theme) {
+  [cardThemeDark, cardThemeLight, cardThemeSystem].forEach(c => c.classList.remove('selected'));
+  if (theme === 'light') {
+    cardThemeLight.classList.add('selected');
+    radThemeLight.checked = true;
+  } else if (theme === 'system') {
+    cardThemeSystem.classList.add('selected');
+    radThemeSystem.checked = true;
+  } else {
+    cardThemeDark.classList.add('selected');
+    radThemeDark.checked = true;
+  }
+  applySettingsWindowTheme(theme);
+}
+
+async function selectTheme(theme) {
+  updateThemeCardsUI(theme);
+  if (!themeApi) return;
+  try {
+    const res = await themeApi.set(theme);
+    if (res && res.ok) {
+      themeMsg.style.color = '#7ee2a8';
+      themeMsg.textContent = `Tema alterado para [${theme === 'light' ? 'Tema Claro' : theme === 'dark' ? 'Tema Escuro' : 'Seguir o Sistema'}]!`;
+      setTimeout(() => { if (themeMsg.textContent.includes('Tema alterado para')) themeMsg.textContent = ''; }, 3000);
+    }
+  } catch (err) {
+    console.error('Failed to set theme:', err);
+  }
+}
+
+cardThemeDark.onclick = () => selectTheme('dark');
+cardThemeLight.onclick = () => selectTheme('light');
+cardThemeSystem.onclick = () => selectTheme('system');
+radThemeDark.onchange = () => selectTheme('dark');
+radThemeLight.onchange = () => selectTheme('light');
+radThemeSystem.onchange = () => selectTheme('system');
+
+// --- Language Settings Logic ---
+const localeApi = window.localeAPI;
+const cardLangPt = document.getElementById('card-lang-pt');
+const cardLangEn = document.getElementById('card-lang-en');
+const cardLangZh = document.getElementById('card-lang-zh');
+const radLangPt = document.getElementById('rad-lang-pt');
+const radLangEn = document.getElementById('rad-lang-en');
+const radLangZh = document.getElementById('rad-lang-zh');
+let currentSettingsLocale = 'pt-BR';
+
+function updateLangCardsUI(loc) {
+  currentSettingsLocale = (loc === 'zh-CN' || loc === 'en' || loc === 'pt-BR') ? loc : 'pt-BR';
+  [cardLangPt, cardLangEn, cardLangZh].forEach(c => c && c.classList.remove('selected'));
+  if (currentSettingsLocale === 'zh-CN') {
+    if (cardLangZh) cardLangZh.classList.add('selected');
+    if (radLangZh) radLangZh.checked = true;
+  } else if (currentSettingsLocale === 'en') {
+    if (cardLangEn) cardLangEn.classList.add('selected');
+    if (radLangEn) radLangEn.checked = true;
+  } else {
+    if (cardLangPt) cardLangPt.classList.add('selected');
+    if (radLangPt) radLangPt.checked = true;
+  }
+}
+
+async function selectLocale(loc) {
+  updateLangCardsUI(loc);
+  applySettingsLocale(loc);
+  if (localeApi) {
+    try {
+      await localeApi.set(loc);
+    } catch (e) {
+      console.error('Failed to set locale:', e);
+    }
+  }
+  try {
+    const data = await api.get();
+    if (data && data.labels) {
+      labels = data.labels || {};
+      render();
+    }
+  } catch (e) {}
+}
+
+if (cardLangPt) cardLangPt.onclick = () => selectLocale('pt-BR');
+if (cardLangEn) cardLangEn.onclick = () => selectLocale('en');
+if (cardLangZh) cardLangZh.onclick = () => selectLocale('zh-CN');
+if (radLangPt) radLangPt.onchange = () => selectLocale('pt-BR');
+if (radLangEn) radLangEn.onchange = () => selectLocale('en');
+if (radLangZh) radLangZh.onchange = () => selectLocale('zh-CN');
+
+if (chkAutoHide) {
+  chkAutoHide.onchange = async (e) => {
+    const enabled = e.target.checked;
+    if (!uiApi) return;
+    try {
+      const res = await uiApi.set({ autoHideButtons: enabled });
+      if (res && res.ok) {
+        themeMsg.style.color = '#7ee2a8';
+        themeMsg.textContent = enabled ? 'Ocultação automática dos botões flutuantes ativada' : 'Ocultação automática dos botões flutuantes desativada';
+        setTimeout(() => { themeMsg.textContent = ''; }, 3000);
+      }
+    } catch (err) {
+      console.error('Failed to set UI setting:', err);
+    }
+  };
+}
+
+async function loadThemeAndUI() {
+  if (localeApi) {
+    try {
+      const loc = await localeApi.get();
+      updateLangCardsUI(loc);
+      applySettingsLocale(loc);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  if (themeApi) {
+    try {
+      const cur = await themeApi.get();
+      updateThemeCardsUI(cur || 'dark');
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  if (uiApi && chkAutoHide) {
+    try {
+      const u = await uiApi.get();
+      chkAutoHide.checked = (u && typeof u.autoHideButtons === 'boolean') ? u.autoHideButtons : true;
+    } catch (e) {
+      console.error(e);
+    }
+  }
+}
+
+if (themeApi && themeApi.onChanged) {
+  themeApi.onChanged((newTheme) => {
+    updateThemeCardsUI(newTheme);
+  });
+}
+if (uiApi && uiApi.onChanged) {
+  uiApi.onChanged((newUi) => {
+    if (chkAutoHide && newUi && typeof newUi.autoHideButtons === 'boolean') {
+      chkAutoHide.checked = newUi.autoHideButtons;
+    }
+  });
+}
+
+const proxyApi = window.proxyAPI;
+const mihomoApi = window.mihomoAPI;
+const customPanel = document.getElementById('custom-proxy-panel');
+const quickMihomoPanel = document.getElementById('mihomo-quick-switch-panel');
+const cardSystem = document.getElementById('card-mode-system');
+const cardCustom = document.getElementById('card-mode-custom');
+const cardMihomo = document.getElementById('card-mode-mihomo');
+const cardDirect = document.getElementById('card-mode-direct');
+const radSystem = document.getElementById('rad-mode-system');
+const radCustom = document.getElementById('rad-mode-custom');
+const radMihomo = document.getElementById('rad-mode-mihomo');
+const radDirect = document.getElementById('rad-mode-direct');
+
+const btnGotoMihomo = document.getElementById('btn-goto-mihomo-tab');
+if (btnGotoMihomo) {
+  btnGotoMihomo.onclick = () => {
+    if (tabMihomoBtn) tabMihomoBtn.click();
+  };
+}
+
+function updateModeUI(mode) {
+  [cardSystem, cardCustom, cardMihomo, cardDirect].forEach(c => c && c.classList.remove('selected'));
+  if (customPanel) customPanel.style.display = 'none';
+  if (quickMihomoPanel) quickMihomoPanel.style.display = 'none';
+
+  if (mode === 'custom') {
+    cardCustom.classList.add('selected');
+    radCustom.checked = true;
+    if (customPanel) customPanel.style.display = 'block';
+  } else if (mode === 'mihomo') {
+    cardMihomo.classList.add('selected');
+    radMihomo.checked = true;
+    if (quickMihomoPanel) quickMihomoPanel.style.display = 'flex';
+  } else if (mode === 'direct') {
+    cardDirect.classList.add('selected');
+    radDirect.checked = true;
+  } else {
+    cardSystem.classList.add('selected');
+    radSystem.checked = true;
+  }
+}
+
+cardSystem.onclick = () => updateModeUI('system');
+cardCustom.onclick = (e) => {
+  if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT' && e.target.tagName !== 'A') {
+    updateModeUI('custom');
+  } else {
+    cardCustom.classList.add('selected');
+    radCustom.checked = true;
+  }
+};
+cardMihomo.onclick = (e) => {
+  if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') {
+    updateModeUI('mihomo');
+  } else {
+    cardMihomo.classList.add('selected');
+    radMihomo.checked = true;
+  }
+};
+cardDirect.onclick = () => updateModeUI('direct');
+
+radSystem.onchange = () => updateModeUI('system');
+radCustom.onchange = () => updateModeUI('custom');
+radMihomo.onchange = () => updateModeUI('mihomo');
+radDirect.onchange = () => updateModeUI('direct');
+
+document.getElementById('link-fill-clash').onclick = (e) => {
+  e.preventDefault();
+  document.getElementById('sel-proxy-type').value = 'http';
+  document.getElementById('txt-proxy-host').value = '127.0.0.1';
+  document.getElementById('txt-proxy-port').value = '7897';
+};
+
+let currentMihomoSources = [];
+let currentMihomoNodes = [];
+let currentMihomoProfiles = [];
+let currentPortMap = {};
+let currentMihomoConfig = null;
+const nodeDelays = {};
+let nodeSearchKeyword = '';
+let nodeSortOrder = 'default';
+let activeEditingProfile = null;
+
+function escapeHtml(str) {
+  if (typeof str !== 'string') return '';
+  return str.replace(/[&<>"']/g, m => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[m]);
+}
+
+function getCountryFlag(name) {
+  if (!name) return '🌐';
+  const n = String(name).toUpperCase();
+  if (n.includes('香港') || n.includes('HK') || n.includes('HONG KONG')) return '🇭🇰';
+  if (n.includes('台湾') || n.includes('TW') || n.includes('TAIWAN')) return '🇨🇳';
+  if (n.includes('日本') || n.includes('JP') || n.includes('JAPAN')) return '🇯🇵';
+  if (n.includes('美国') || n.includes('US') || n.includes('UNITED STATES')) return '🇺🇸';
+  if (n.includes('新加坡') || n.includes('SG') || n.includes('SINGAPORE')) return '🇸🇬';
+  if (n.includes('韩国') || n.includes('KR') || n.includes('KOREA')) return '🇰🇷';
+  if (n.includes('英国') || n.includes('UK') || n.includes('GB') || n.includes('BRITAIN')) return '🇬🇧';
+  if (n.includes('德国') || n.includes('DE') || n.includes('GERMANY')) return '🇩🇪';
+  if (n.includes('法国') || n.includes('FR') || n.includes('FRANCE')) return '🇫🇷';
+  if (n.includes('加拿大') || n.includes('CA') || n.includes('CANADA')) return '🇨🇦';
+  if (n.includes('澳大利亚') || n.includes('AU') || n.includes('AUSTRALIA')) return '🇦🇺';
+  if (n.includes('直连') || n.includes('DIRECT')) return '⚡';
+  return '🌐';
+}
+
+// ---- Tab Mihomo: 1. 内核运行控制 ----
+const btnTabCoreStart = document.getElementById('btn-tab-mihomo-start');
+const btnTabCoreStop = document.getElementById('btn-tab-mihomo-stop');
+const btnTabCoreRestart = document.getElementById('btn-tab-mihomo-restart');
+const btnTabChooseBin = document.getElementById('btn-tab-mihomo-choose-bin');
+
+if (btnTabCoreStart) {
+  btnTabCoreStart.onclick = async () => {
+    btnTabCoreStart.disabled = true;
+    const msgEl = document.getElementById('tab-mihomo-core-msg');
+    if (msgEl) {
+      msgEl.style.color = '#7aa2ff';
+      msgEl.textContent = 'Iniciando o núcleo Mihomo...';
+    }
+    try {
+      const res = mihomoApi.startKernel ? await mihomoApi.startKernel() : await mihomoApi.setConfig({ enabled: true });
+      if (res && res.ok) {
+        if (msgEl) {
+          msgEl.style.color = '#7ee2a8';
+          msgEl.textContent = 'Núcleo Mihomo iniciado; saídas das contas prontas.';
+        }
+      } else {
+        if (msgEl) {
+          msgEl.style.color = '#ff9a9a';
+          msgEl.textContent = 'Falha ao iniciar: ' + ((res && res.error) || 'Erro desconhecido');
+        }
+      }
+      await loadMihomoTabState();
+    } catch (err) {
+      if (msgEl) {
+        msgEl.style.color = '#ff9a9a';
+        msgEl.textContent = 'Erro ao iniciar: ' + err.message;
+      }
+    } finally {
+      btnTabCoreStart.disabled = false;
+    }
+  };
+}
+
+if (btnTabCoreStop) {
+  btnTabCoreStop.onclick = async () => {
+    btnTabCoreStop.disabled = true;
+    const msgEl = document.getElementById('tab-mihomo-core-msg');
+    if (msgEl) {
+      msgEl.style.color = '#7aa2ff';
+      msgEl.textContent = 'Parando o núcleo Mihomo...';
+    }
+    try {
+      const res = mihomoApi.stopKernel ? await mihomoApi.stopKernel() : await mihomoApi.setConfig({ enabled: false });
+      if (res && res.ok) {
+        if (msgEl) {
+          msgEl.style.color = '#cfd3dc';
+          msgEl.textContent = 'Núcleo Mihomo parado.';
+        }
+      } else {
+        if (msgEl) {
+          msgEl.style.color = '#ff9a9a';
+          msgEl.textContent = 'Falha ao parar: ' + ((res && res.error) || 'Erro desconhecido');
+        }
+      }
+      await loadMihomoTabState();
+    } catch (err) {
+      if (msgEl) {
+        msgEl.style.color = '#ff9a9a';
+        msgEl.textContent = 'Erro ao parar: ' + err.message;
+      }
+    } finally {
+      btnTabCoreStop.disabled = false;
+    }
+  };
+}
+
+if (btnTabCoreRestart) {
+  btnTabCoreRestart.onclick = async () => {
+    btnTabCoreRestart.disabled = true;
+    const msgEl = document.getElementById('tab-mihomo-core-msg');
+    if (msgEl) {
+      msgEl.style.color = '#7aa2ff';
+      msgEl.textContent = 'Reiniciando o núcleo Mihomo e recarregando os nós...';
+    }
+    try {
+      const res = await mihomoApi.restartKernel();
+      if (res && res.ok) {
+        if (msgEl) {
+          msgEl.style.color = '#7ee2a8';
+          msgEl.textContent = 'Núcleo Mihomo reiniciado com sucesso!';
+        }
+      } else {
+        if (msgEl) {
+          msgEl.style.color = '#ff9a9a';
+          msgEl.textContent = 'Falha ao reiniciar: ' + ((res && res.error) || 'Erro desconhecido');
+        }
+      }
+      await loadMihomoTabState();
+    } catch (err) {
+      if (msgEl) {
+        msgEl.style.color = '#ff9a9a';
+        msgEl.textContent = 'Erro ao reiniciar: ' + err.message;
+      }
+    } finally {
+      btnTabCoreRestart.disabled = false;
+    }
+  };
+}
+
+if (btnTabChooseBin) {
+  btnTabChooseBin.onclick = async () => {
+    if (!mihomoApi || !mihomoApi.chooseCustomBin) return;
+    const res = await mihomoApi.chooseCustomBin();
+    if (res && res.ok) {
+      const msgEl = document.getElementById('tab-mihomo-core-msg');
+      if (msgEl) {
+        msgEl.style.color = '#7ee2a8';
+        msgEl.textContent = 'Núcleo selecionado: ' + res.filePath;
+      }
+      await loadMihomoTabState();
+    }
+  };
+}
+
+// ---- Tab Mihomo: 2. 多配置源管理 (订阅与本地导入) ----
+const btnTabShowAddUrl = document.getElementById('btn-tab-show-add-url');
+const formTabAddUrl = document.getElementById('form-tab-add-url-container');
+const btnTabCancelAddUrl = document.getElementById('btn-tab-cancel-add-url');
+const btnTabConfirmAddUrl = document.getElementById('btn-tab-confirm-add-url');
+const btnTabImportYaml = document.getElementById('btn-tab-import-local-yaml');
+const btnTabSyncAllSources = document.getElementById('btn-tab-sync-all-sources');
+
+if (btnTabShowAddUrl && formTabAddUrl) {
+  btnTabShowAddUrl.onclick = () => {
+    formTabAddUrl.style.display = formTabAddUrl.style.display === 'none' ? 'block' : 'none';
+    if (formTabAddUrl.style.display === 'block') {
+      document.getElementById('txt-tab-new-source-url')?.focus();
+    }
+  };
+}
+
+if (btnTabCancelAddUrl && formTabAddUrl) {
+  btnTabCancelAddUrl.onclick = () => {
+    formTabAddUrl.style.display = 'none';
+    const nameInp = document.getElementById('txt-tab-new-source-name');
+    const urlInp = document.getElementById('txt-tab-new-source-url');
+    if (nameInp) nameInp.value = '';
+    if (urlInp) urlInp.value = '';
+  };
+}
+
+if (btnTabConfirmAddUrl) {
+  btnTabConfirmAddUrl.onclick = async () => {
+    const nameInp = document.getElementById('txt-tab-new-source-name');
+    const urlInp = document.getElementById('txt-tab-new-source-url');
+    const statusEl = document.getElementById('tab-mihomo-sources-status');
+    const url = (urlInp?.value || '').trim();
+    const name = (nameInp?.value || '').trim();
+
+    if (!url || (!url.startsWith('http://') && !url.startsWith('https://'))) {
+      if (statusEl) {
+        statusEl.style.color = '#ff9a9a';
+        statusEl.textContent = 'Digite um link de assinatura válido começando com http:// ou https://';
+      }
+      return;
+    }
+
+    btnTabConfirmAddUrl.disabled = true;
+    setLabelText(btnTabConfirmAddUrl, 'Baixando...');
+    if (statusEl) {
+      statusEl.style.color = '#7aa2ff';
+      statusEl.textContent = 'Baixando e analisando nós da assinatura...';
+    }
+
+    try {
+      const res = await mihomoApi.addSource({
+        type: 'url',
+        name: name || 'Assinatura',
+        target: url
+      });
+      if (res && res.ok) {
+        if (statusEl) {
+          statusEl.style.color = '#7ee2a8';
+          statusEl.textContent = 'Assinatura [' + res.source.name + '] adicionada! ' + res.source.nodeCount + ' nós obtidos (total: ' + res.totalNodes + ')';
+        }
+        if (formTabAddUrl) formTabAddUrl.style.display = 'none';
+        if (nameInp) nameInp.value = '';
+        if (urlInp) urlInp.value = '';
+        await loadMihomoTabState();
+      } else {
+        if (statusEl) {
+          statusEl.style.color = '#ff9a9a';
+          statusEl.textContent = 'Falha ao adicionar: ' + ((res && res.error) || 'Não foi possível analisar a assinatura');
+        }
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.style.color = '#ff9a9a';
+        statusEl.textContent = 'Erro ao adicionar: ' + err.message;
+      }
+    } finally {
+      btnTabConfirmAddUrl.disabled = false;
+      setLabelText(btnTabConfirmAddUrl, 'Confirmar');
+    }
+  };
+}
+
+if (btnTabImportYaml) {
+  btnTabImportYaml.onclick = async () => {
+    const statusEl = document.getElementById('tab-mihomo-sources-status');
+    try {
+      const pickRes = await mihomoApi.chooseLocalYaml();
+      if (!pickRes || pickRes.canceled || !pickRes.filePath) return;
+
+      btnTabImportYaml.disabled = true;
+      if (statusEl) {
+        statusEl.style.color = '#7aa2ff';
+        statusEl.textContent = 'Lendo arquivo YAML local: ' + pickRes.filePath + '...';
+      }
+
+      const res = await mihomoApi.addSource({
+        type: 'file',
+        name: pickRes.defaultName,
+        target: pickRes.filePath
+      });
+
+      if (res && res.ok) {
+        if (statusEl) {
+          statusEl.style.color = '#7ee2a8';
+          statusEl.textContent = 'YAML local [' + res.source.name + '] importado com ' + res.source.nodeCount + ' nós!';
+        }
+        await loadMihomoTabState();
+      } else {
+        if (statusEl) {
+          statusEl.style.color = '#ff9a9a';
+          statusEl.textContent = 'Falha ao importar: ' + ((res && res.error) || 'Nenhum nó de proxy válido encontrado');
+        }
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.style.color = '#ff9a9a';
+        statusEl.textContent = 'Erro ao importar: ' + err.message;
+      }
+    } finally {
+      btnTabImportYaml.disabled = false;
+    }
+  };
+}
+
+if (btnTabSyncAllSources) {
+  btnTabSyncAllSources.onclick = async () => {
+    const statusEl = document.getElementById('tab-mihomo-sources-status');
+    btnTabSyncAllSources.disabled = true;
+    setLabelText(btnTabSyncAllSources, 'Sincronizando...');
+    if (statusEl) {
+      statusEl.style.color = '#7aa2ff';
+      statusEl.textContent = 'Sincronizando todas as assinaturas e arquivos locais ativos...';
+    }
+    try {
+      const res = await mihomoApi.syncAllSources();
+      if (res && res.ok) {
+        if (statusEl) {
+          statusEl.style.color = '#7ee2a8';
+          statusEl.textContent = 'Sincronização concluída! ' + res.successCount + ' fontes atualizadas · Total de nós válidos: ' + res.totalNodes;
+        }
+        await loadMihomoTabState();
+      } else {
+        if (statusEl) {
+          statusEl.style.color = '#ff9a9a';
+          statusEl.textContent = 'Erro na sincronização: ' + ((res && res.error) || 'Algumas fontes falharam ao atualizar');
+        }
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.style.color = '#ff9a9a';
+        statusEl.textContent = 'Erro na sincronização: ' + err.message;
+      }
+    } finally {
+      btnTabSyncAllSources.disabled = false;
+      setLabelText(btnTabSyncAllSources, 'Sincronizar Tudo');
+    }
+  };
+}
+
+function renderTabMihomoSources(sources) {
+  currentMihomoSources = Array.isArray(sources) ? sources : [];
+  const container = document.getElementById('tab-mihomo-sources-container');
+  const summaryEl = document.getElementById('tab-sources-summary');
+  const activeCount = currentMihomoSources.filter(s => s && s.enabled).length;
+  if (summaryEl) {
+    summaryEl.textContent = activeCount + '/' + currentMihomoSources.length + ' fontes ativas · ' + currentMihomoNodes.length + ' nós válidos mesclados';
+  }
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (currentMihomoSources.length === 0) {
+    container.innerHTML = '<div style="color:#8a909d;font-size:11.5px;text-align:center;padding:16px 8px;border:1px dashed #2d323e;border-radius:6px;">Nenhuma fonte configurada. Clique nos botões acima para adicionar um link de assinatura ou importar um arquivo YAML local.</div>';
+    return;
+  }
+
+  currentMihomoSources.forEach((src) => {
+    const card = document.createElement('div');
+    card.style.cssText = 'display:flex; align-items:center; justify-content:space-between; background:var(--bg-inset); border:1px solid var(--border-card); border-radius:8px; padding:8px 10px; gap:8px;';
+
+    const left = document.createElement('div');
+    left.style.cssText = 'display:flex; align-items:center; gap:8px; min-width:0; flex:1;';
+
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.className = 'toggle-switch';
+    chk.checked = !!src.enabled;
+    chk.title = src.enabled ? 'Ativada (clique para desativar)' : 'Desativada (clique para ativar)';
+    chk.onchange = async () => {
+      const statusEl = document.getElementById('tab-mihomo-sources-status');
+      chk.disabled = true;
+      try {
+        if (statusEl) {
+          statusEl.style.color = '#7aa2ff';
+          statusEl.textContent = (chk.checked ? 'Ativando' : 'Desativando') + ' fonte [' + src.name + '] e mesclando nós...';
+        }
+        const res = await mihomoApi.updateSource({ id: src.id, enabled: chk.checked });
+        if (res && res.ok) {
+          if (statusEl) {
+            statusEl.style.color = '#7ee2a8';
+            statusEl.textContent = 'Status da fonte [' + src.name + '] atualizado · Total de nós: ' + res.totalNodes;
+          }
+          await loadMihomoTabState();
+        } else {
+          chk.checked = !chk.checked;
+          if (statusEl) {
+            statusEl.style.color = '#ff9a9a';
+            statusEl.textContent = 'Falha ao atualizar: ' + ((res && res.error) || 'Erro desconhecido');
+          }
+        }
+      } catch (err) {
+        chk.checked = !chk.checked;
+        if (statusEl) {
+          statusEl.style.color = '#ff9a9a';
+          statusEl.textContent = 'Erro ao atualizar: ' + err.message;
+        }
+      } finally {
+        chk.disabled = false;
+      }
+    };
+
+    const typeBadge = document.createElement('span');
+    typeBadge.style.cssText = src.type === 'file'
+      ? 'font-size:10px; padding:1px 5px; border-radius:3px; font-weight:600; background:rgba(234,179,8,0.15); color:#fbbf24; border:1px solid rgba(234,179,8,0.3); flex-shrink:0;'
+      : 'font-size:10px; padding:1px 5px; border-radius:3px; font-weight:600; background:rgba(99,102,241,0.15); color:#818cf8; border:1px solid rgba(99,102,241,0.3); flex-shrink:0;';
+    typeBadge.textContent = src.type === 'file' ? 'YAML Local' : 'Assinatura';
+
+    const infoWrap = document.createElement('div');
+    infoWrap.style.cssText = 'min-width:0; flex:1;';
+
+    const titleRow = document.createElement('div');
+    titleRow.style.cssText = 'display:flex; align-items:center; gap:6px;';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.style.cssText = 'font-size:12px; font-weight:600; color:var(--text-main); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px;';
+    nameSpan.textContent = src.name || 'Fonte sem nome';
+    nameSpan.title = src.name || '';
+
+    const countSpan = document.createElement('span');
+    countSpan.style.cssText = 'font-size:10.5px; color:#8a909d;';
+    countSpan.textContent = '(' + (src.nodeCount || 0) + ' nós)';
+
+    titleRow.appendChild(nameSpan);
+    titleRow.appendChild(countSpan);
+
+    const descRow = document.createElement('div');
+    descRow.style.cssText = 'font-size:10.5px; color:#6b7280; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:280px;';
+    descRow.textContent = src.target || '';
+    descRow.title = src.target || '';
+
+    infoWrap.appendChild(titleRow);
+    infoWrap.appendChild(descRow);
+
+    left.appendChild(chk);
+    left.appendChild(typeBadge);
+    left.appendChild(infoWrap);
+
+    const right = document.createElement('div');
+    right.style.cssText = 'display:flex; align-items:center; gap:4px; flex-shrink:0;';
+
+    const syncBtn = document.createElement('button');
+    syncBtn.type = 'button';
+    syncBtn.className = 'action';
+    syncBtn.style.cssText = 'padding:2px 7px; font-size:11px;';
+    syncBtn.textContent = src.type === 'file' ? 'Recarregar' : 'Sincronizar';
+    syncBtn.title = src.type === 'file' ? 'Reler nós do arquivo YAML local' : 'Baixar e atualizar nós desta assinatura';
+    syncBtn.onclick = async () => {
+      const statusEl = document.getElementById('tab-mihomo-sources-status');
+      syncBtn.disabled = true;
+      syncBtn.textContent = '...';
+      if (statusEl) {
+        statusEl.style.color = '#7aa2ff';
+        statusEl.textContent = 'Sincronizando [' + src.name + ']...';
+      }
+      try {
+        const res = await mihomoApi.syncSource(src.id);
+        if (res && res.ok) {
+          if (statusEl) {
+            statusEl.style.color = '#7ee2a8';
+            statusEl.textContent = '[' + src.name + '] sincronizada! ' + res.nodeCount + ' nós analisados · Total mesclado: ' + res.totalNodes;
+          }
+          await loadMihomoTabState();
+        } else {
+          if (statusEl) {
+            statusEl.style.color = '#ff9a9a';
+            statusEl.textContent = 'Falha ao sincronizar [' + src.name + ']: ' + ((res && res.error) || 'Erro desconhecido');
+          }
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.style.color = '#ff9a9a';
+          statusEl.textContent = 'Erro na sincronização: ' + err.message;
+        }
+      } finally {
+        syncBtn.disabled = false;
+        syncBtn.textContent = src.type === 'file' ? 'Recarregar' : 'Sincronizar';
+      }
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'action';
+    delBtn.style.cssText = 'padding:2px 6px; font-size:11px; color:#ff9a9a; border-color:rgba(255,154,154,0.2);';
+    delBtn.textContent = '✕';
+    delBtn.title = 'Remover esta fonte';
+    delBtn.onclick = async () => {
+      if (!confirm('Deseja remover a fonte "' + src.name + '"?')) return;
+      delBtn.disabled = true;
+      const statusEl = document.getElementById('tab-mihomo-sources-status');
+      try {
+        const res = await mihomoApi.removeSource(src.id);
+        if (res && res.ok) {
+          if (statusEl) {
+            statusEl.style.color = '#7ee2a8';
+            statusEl.textContent = 'Fonte [' + src.name + '] removida · Nós restantes: ' + res.totalNodes;
+          }
+          await loadMihomoTabState();
+        } else {
+          if (statusEl) {
+            statusEl.style.color = '#ff9a9a';
+            statusEl.textContent = 'Falha ao remover: ' + ((res && res.error) || 'Erro desconhecido');
+          }
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.style.color = '#ff9a9a';
+          statusEl.textContent = 'Erro ao remover: ' + err.message;
+        }
+      } finally {
+        delBtn.disabled = false;
+      }
+    };
+
+    right.appendChild(syncBtn);
+    right.appendChild(delBtn);
+
+    card.appendChild(left);
+    card.appendChild(right);
+    container.appendChild(card);
+  });
+}
+
+// ---- Tab Mihomo: 3. Proxy 分组与各账号专属出口 ----
+function renderTabMihomoAccounts(profiles, portMap, allNodes) {
+  currentMihomoProfiles = Array.isArray(profiles) ? profiles : [];
+  currentPortMap = portMap || {};
+  const container = document.getElementById('tab-mihomo-accounts-container');
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (currentMihomoProfiles.length === 0) {
+    container.innerHTML = '<div style="color:#8a909d;font-size:11.5px;text-align:center;padding:12px;">Nenhuma conta encontrada</div>';
+    return;
+  }
+
+  currentMihomoProfiles.forEach((prof) => {
+    const card = document.createElement('div');
+    card.style.cssText = 'display:flex; align-items:center; justify-content:space-between; background:var(--bg-inset); border:1px solid var(--border-card); border-radius:8px; padding:8px 10px; gap:8px;';
+
+    const left = document.createElement('div');
+    left.style.cssText = 'min-width:0; flex:1;';
+
+    const topRow = document.createElement('div');
+    topRow.style.cssText = 'display:flex; align-items:center; gap:6px;';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.style.cssText = 'font-size:12px; font-weight:600; color:var(--text-main); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px;';
+    nameSpan.textContent = prof.name || prof.id;
+
+    const port = currentPortMap[prof.id];
+    const portBadge = document.createElement('span');
+    portBadge.style.cssText = 'font-family:Consolas, monospace; font-size:11px; font-weight:600; padding:1px 6px; border-radius:3px; background:rgba(126,226,168,0.15); color:#7ee2a8; border:1px solid rgba(126,226,168,0.3);';
+    portBadge.textContent = port ? ':' + port : 'Porta indisponível';
+
+    const stratBadge = document.createElement('span');
+    stratBadge.style.cssText = 'font-size:10px; padding:1px 5px; border-radius:3px; background:#23262e; color:#94a3b8; border:1px solid #3a3f4b;';
+    stratBadge.textContent = prof.proxyStrategy || 'fallback';
+
+    topRow.appendChild(nameSpan);
+    topRow.appendChild(portBadge);
+    topRow.appendChild(stratBadge);
+
+    const descRow = document.createElement('div');
+    descRow.style.cssText = 'font-size:11px; color:#8a909d; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+    const queueLen = Array.isArray(prof.proxyQueue) ? prof.proxyQueue.length : 0;
+    if (queueLen > 0) {
+      descRow.textContent = 'Fila dedicada: ' + queueLen + ' nós · Principal: ' + prof.proxyQueue[0];
+    } else {
+      descRow.textContent = 'Fila padrão: alternância entre todos os ' + allNodes.length + ' nós disponíveis';
+    }
+
+    left.appendChild(topRow);
+    left.appendChild(descRow);
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'action';
+    editBtn.style.cssText = 'padding:3px 10px; font-size:11.5px; flex-shrink:0;';
+    editBtn.textContent = '⚙ Configurar Saída';
+    editBtn.onclick = () => openAccountProxyQueueModal(prof, allNodes);
+
+    card.appendChild(left);
+    card.appendChild(editBtn);
+    container.appendChild(card);
+  });
+}
+
+// 账号专属队列编辑弹窗
+const modalQueueBackdrop = document.getElementById('modal-account-queue-backdrop');
+const btnCloseQueueModal = document.getElementById('btn-close-queue-modal');
+const btnCancelQueueModal = document.getElementById('btn-modal-cancel-queue');
+const btnSaveQueueModal = document.getElementById('btn-modal-save-queue');
+const btnModalSelectAll = document.getElementById('btn-modal-select-all');
+const btnModalClearAll = document.getElementById('btn-modal-clear-all');
+
+function openAccountProxyQueueModal(profile, allNodes) {
+  activeEditingProfile = profile;
+  const titleEl = document.getElementById('modal-queue-title');
+  const selStrat = document.getElementById('sel-modal-queue-strategy');
+  const listEl = document.getElementById('modal-queue-nodes-list');
+
+  if (titleEl) titleEl.textContent = 'Configurar Fila de Saída da Conta [' + (profile.name || profile.id) + ']';
+  if (selStrat) selStrat.value = profile.proxyStrategy || 'fallback';
+  if (listEl) {
+    listEl.innerHTML = '';
+    const currentQueue = new Set(Array.isArray(profile.proxyQueue) ? profile.proxyQueue : []);
+    const isAllCheckedByDefault = currentQueue.size === 0;
+
+    allNodes.forEach((node) => {
+      const row = document.createElement('label');
+      row.style.cssText = 'display:flex; align-items:center; gap:8px; padding:4px 6px; border-radius:4px; cursor:pointer; font-size:11.5px; color:#cfd3dc; hover:background:#1e222a;';
+
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.value = node.name;
+      chk.checked = isAllCheckedByDefault ? true : currentQueue.has(node.name);
+
+      const flag = document.createElement('span');
+      flag.textContent = getCountryFlag(node.name);
+
+      const name = document.createElement('span');
+      name.style.cssText = 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;';
+      name.textContent = node.name;
+
+      row.appendChild(chk);
+      row.appendChild(flag);
+      row.appendChild(name);
+      listEl.appendChild(row);
+    });
+  }
+
+  if (modalQueueBackdrop) modalQueueBackdrop.style.display = 'flex';
+}
+
+function closeAccountProxyQueueModal() {
+  if (modalQueueBackdrop) modalQueueBackdrop.style.display = 'none';
+  activeEditingProfile = null;
+}
+
+if (btnCloseQueueModal) btnCloseQueueModal.onclick = closeAccountProxyQueueModal;
+if (btnCancelQueueModal) btnCancelQueueModal.onclick = closeAccountProxyQueueModal;
+
+if (btnModalSelectAll) {
+  btnModalSelectAll.onclick = () => {
+    const listEl = document.getElementById('modal-queue-nodes-list');
+    if (!listEl) return;
+    listEl.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = true);
+  };
+}
+
+if (btnModalClearAll) {
+  btnModalClearAll.onclick = () => {
+    const listEl = document.getElementById('modal-queue-nodes-list');
+    if (!listEl) return;
+    listEl.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false);
+  };
+}
+
+if (btnSaveQueueModal) {
+  btnSaveQueueModal.onclick = async () => {
+    if (!activeEditingProfile) return;
+    const selStrat = document.getElementById('sel-modal-queue-strategy');
+    const listEl = document.getElementById('modal-queue-nodes-list');
+    const strategy = selStrat ? selStrat.value : 'fallback';
+    const checkedNodes = [];
+    if (listEl) {
+      listEl.querySelectorAll('input[type="checkbox"]:checked').forEach(c => checkedNodes.push(c.value));
+    }
+
+    btnSaveQueueModal.disabled = true;
+    setLabelText(btnSaveQueueModal, 'Salvando...');
+    try {
+      if (mihomoApi && mihomoApi.setProfileQueue) {
+        await mihomoApi.setProfileQueue({
+          profileId: activeEditingProfile.id,
+          proxyStrategy: strategy,
+          proxyQueue: checkedNodes
+        });
+      }
+      closeAccountProxyQueueModal();
+      await loadMihomoTabState();
+    } catch (err) {
+      alert('Erro ao salvar fila de saída da conta: ' + err.message);
+    } finally {
+      btnSaveQueueModal.disabled = false;
+      setLabelText(btnSaveQueueModal, 'Salvar e Aplicar');
+    }
+  };
+}
+
+// ---- Tab Mihomo: 4. 节点池管理与全量/单节点测速 ----
+const txtTabNodeSearch = document.getElementById('txt-tab-node-search');
+const selTabNodeSort = document.getElementById('sel-tab-node-sort');
+const btnTabTestAll = document.getElementById('btn-tab-mihomo-test-all');
+
+if (txtTabNodeSearch) {
+  txtTabNodeSearch.oninput = () => {
+    nodeSearchKeyword = (txtTabNodeSearch.value || '').trim().toLowerCase();
+    renderTabMihomoNodes(currentMihomoNodes);
+  };
+}
+
+if (selTabNodeSort) {
+  selTabNodeSort.onchange = () => {
+    nodeSortOrder = selTabNodeSort.value || 'default';
+    renderTabMihomoNodes(currentMihomoNodes);
+  };
+}
+
+function renderTabMihomoNodes(nodes) {
+  currentMihomoNodes = Array.isArray(nodes) ? nodes : [];
+  const listEl = document.getElementById('tab-mihomo-node-list');
+  const countEl = document.getElementById('tab-nodes-count-summary');
+  if (!listEl) return;
+
+  // 1. 过滤
+  let filtered = currentMihomoNodes.filter((node) => {
+    if (!nodeSearchKeyword) return true;
+    const name = String(node && node.name || '').toLowerCase();
+    const type = String(node && node.type || '').toLowerCase();
+    return name.includes(nodeSearchKeyword) || type.includes(nodeSearchKeyword);
+  });
+
+  // 2. 排序
+  if (nodeSortOrder === 'latency-asc') {
+    filtered.sort((a, b) => {
+      const da = typeof nodeDelays[a.name] === 'number' ? nodeDelays[a.name] : 999999;
+      const db = typeof nodeDelays[b.name] === 'number' ? nodeDelays[b.name] : 999999;
+      return da - db;
+    });
+  } else if (nodeSortOrder === 'name-asc') {
+    filtered.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  }
+
+  if (countEl) {
+    countEl.textContent = 'Total: ' + currentMihomoNodes.length + ' nós' + (nodeSearchKeyword ? ' · ' + filtered.length + ' correspondentes' : '');
+  }
+
+  listEl.innerHTML = '';
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<div style="color:#8a909d;font-size:11.5px;text-align:center;padding:16px;">Nenhum nó correspondente</div>';
+    return;
+  }
+
+  filtered.forEach((node) => {
+    const item = document.createElement('div');
+    item.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:5px 8px; border-bottom:1px solid #23262e; font-size:11.5px;';
+
+    const infoWrap = document.createElement('div');
+    infoWrap.style.cssText = 'display:flex; align-items:center; gap:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:320px;';
+    infoWrap.title = node && node.name ? node.name : '';
+
+    const flagSpan = document.createElement('span');
+    flagSpan.textContent = getCountryFlag(node.name);
+
+    const typeSpan = document.createElement('span');
+    typeSpan.style.cssText = 'color:#818cf8; font-weight:600; font-size:10px; padding:1px 4px; background:rgba(99,102,241,0.15); border-radius:3px;';
+    typeSpan.textContent = String((node && node.type) || '').toUpperCase();
+
+    const nameSpan = document.createElement('span');
+    nameSpan.style.cssText = 'color:#cfd3dc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+    nameSpan.textContent = (node && node.name) || '';
+
+    infoWrap.appendChild(flagSpan);
+    infoWrap.appendChild(typeSpan);
+    infoWrap.appendChild(nameSpan);
+
+    const right = document.createElement('div');
+    right.style.cssText = 'display:flex; align-items:center; gap:8px; flex-shrink:0;';
+
+    const pill = document.createElement('span');
+    pill.style.cssText = 'font-size:11px; font-family:Consolas, monospace; min-width:55px; text-align:right; font-weight:600;';
+    const delayVal = nodeDelays[node.name];
+    if (typeof delayVal === 'number') {
+      pill.textContent = delayVal + 'ms';
+      pill.style.color = delayVal < 150 ? '#7ee2a8' : (delayVal < 300 ? '#fbbf24' : '#f97316');
+    } else if (delayVal === 'timeout' || delayVal === 'error') {
+      pill.textContent = delayVal === 'timeout' ? 'Esgotado' : 'Falha';
+      pill.style.color = '#ff9a9a';
+    } else {
+      pill.textContent = '--';
+      pill.style.color = '#8a909d';
+    }
+
+    const testBtn = document.createElement('button');
+    testBtn.type = 'button';
+    testBtn.className = 'action';
+    testBtn.style.cssText = 'padding:2px 7px; font-size:11px;';
+    testBtn.textContent = 'Testar';
+    testBtn.onclick = async () => {
+      await testSingleNode(node.name, pill, testBtn);
+    };
+
+    right.appendChild(pill);
+    right.appendChild(testBtn);
+
+    item.appendChild(infoWrap);
+    item.appendChild(right);
+    listEl.appendChild(item);
+  });
+}
+
+async function testSingleNode(nodeName, pillEl, btnEl) {
+  if (!nodeName) return;
+  if (btnEl) btnEl.disabled = true;
+  if (pillEl) {
+    pillEl.textContent = '...';
+    pillEl.style.color = '#7aa2ff';
+  }
+  try {
+    const res = await mihomoApi.testDelay(nodeName);
+    if (res && res.ok && typeof res.delay === 'number') {
+      nodeDelays[nodeName] = res.delay;
+      if (pillEl) {
+        pillEl.textContent = res.delay + 'ms';
+        pillEl.style.color = res.delay < 150 ? '#7ee2a8' : (res.delay < 300 ? '#fbbf24' : '#f97316');
+      }
+    } else {
+      nodeDelays[nodeName] = 'timeout';
+      if (pillEl) {
+        pillEl.textContent = 'Esgotado';
+        pillEl.style.color = '#ff9a9a';
+      }
+    }
+  } catch (_) {
+    nodeDelays[nodeName] = 'error';
+    if (pillEl) {
+      pillEl.textContent = 'Erro';
+      pillEl.style.color = '#ff9a9a';
+    }
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+
+if (btnTabTestAll) {
+  btnTabTestAll.onclick = async () => {
+    if (!currentMihomoNodes || currentMihomoNodes.length === 0) return;
+    btnTabTestAll.disabled = true;
+    setLabelText(btnTabTestAll, 'Testando...');
+
+    try {
+      const CONCURRENCY = 6;
+      let cursor = 0;
+      async function testWorker() {
+        while (cursor < currentMihomoNodes.length) {
+          const idx = cursor++;
+          const node = currentMihomoNodes[idx];
+          try {
+            const res = await mihomoApi.testDelay(node.name);
+            if (res && res.ok && typeof res.delay === 'number') {
+              nodeDelays[node.name] = res.delay;
+            } else {
+              nodeDelays[node.name] = 'timeout';
+            }
+          } catch (_) {
+            nodeDelays[node.name] = 'error';
+          }
+          renderTabMihomoNodes(currentMihomoNodes);
+        }
+      }
+
+      const pool = [];
+      for (let c = 0; c < Math.min(CONCURRENCY, currentMihomoNodes.length); c++) {
+        pool.push(testWorker());
+      }
+      await Promise.all(pool);
+    } finally {
+      btnTabTestAll.disabled = false;
+      setLabelText(btnTabTestAll, 'Testar Todos os Nós');
+      renderTabMihomoNodes(currentMihomoNodes);
+    }
+  };
+}
+
+// ---- Carregar e sincronizar estado da aba Mihomo ----
+async function loadMihomoTabState() {
+  if (!mihomoApi) return null;
+  try {
+    const mCfg = await mihomoApi.getConfig();
+    currentMihomoConfig = mCfg;
+
+    // 1. Atualizar status e caminho do núcleo
+    const badgeEl = document.getElementById('tab-mihomo-status-badge');
+    const binInfoEl = document.getElementById('tab-mihomo-bin-path-info');
+    const portsInfoEl = document.getElementById('tab-mihomo-ports-info');
+
+    if (badgeEl) {
+      if (mCfg && mCfg.isRunning) {
+        badgeEl.textContent = '🟢 Em execução (PID ativo · 127.0.0.1:19090)';
+        badgeEl.style.background = 'rgba(126,226,168,0.2)';
+        badgeEl.style.color = '#7ee2a8';
+      } else if (mCfg && mCfg.executablePath) {
+        badgeEl.textContent = '⚪ Pronto (Aguardando início)';
+        badgeEl.style.background = 'rgba(251,191,36,0.2)';
+        badgeEl.style.color = '#fbbf24';
+      } else {
+        badgeEl.textContent = '🔴 Núcleo não encontrado (selecione ou instale)';
+        badgeEl.style.background = 'rgba(255,154,154,0.2)';
+        badgeEl.style.color = '#ff9a9a';
+      }
+    }
+
+    if (binInfoEl) {
+      if (mCfg && mCfg.executablePath) {
+        binInfoEl.style.display = 'block';
+        const isCustom = Boolean(mCfg.customBinPath);
+        binInfoEl.innerHTML = 'Núcleo detectado: <span style="color:#7ee2a8; font-family:Consolas, monospace;">' + escapeHtml(mCfg.executablePath) + '</span>' +
+          (isCustom ? ' <a href="#" id="btn-tab-clear-custom-bin" style="color:#ff9a9a; margin-left:6px; font-size:11px; text-decoration:none;">[Restaurar detecção automática]</a>' : '');
+        const clearBtn = document.getElementById('btn-tab-clear-custom-bin');
+        if (clearBtn) {
+          clearBtn.onclick = async (ev) => {
+            ev.preventDefault();
+            if (mihomoApi.clearCustomBin) {
+              await mihomoApi.clearCustomBin();
+              await loadMihomoTabState();
+            }
+          };
+        }
+      } else {
+        binInfoEl.style.display = 'block';
+        binInfoEl.innerHTML = '<span style="color:#ff9a9a;">Núcleo não detectado na pasta padrão. Clique em [📂 Selecionar Núcleo] acima para escolher o mihomo.exe.</span>';
+      }
+    }
+
+    if (portsInfoEl && mCfg) {
+      portsInfoEl.textContent = 'Controlador: 127.0.0.1:' + (mCfg.controllerPort || 19090) + ' · Porta inicial de saída das contas: ' + (mCfg.basePort || 18001);
+    }
+
+    // 2. 加载节点并渲染配置源与节点列表
+    const nodes = (await mihomoApi.getNodes()) || [];
+    currentMihomoNodes = nodes;
+    renderTabMihomoSources((mCfg && mCfg.sources) || []);
+    renderTabMihomoNodes(nodes);
+
+    // 3. 加载账号并渲染 Proxy 分组
+    let accounts = [];
+    if (mihomoApi.getAccounts) {
+      const accState = await mihomoApi.getAccounts();
+      if (accState && Array.isArray(accState.profiles)) {
+        accounts = accState.profiles;
+      }
+    }
+    renderTabMihomoAccounts(accounts, (mCfg && mCfg.portMap) || {}, nodes);
+
+    return mCfg;
+  } catch (err) {
+    console.warn('loadMihomoTabState error:', err);
+    return null;
+  }
+}
+
+const loadMihomoState = loadMihomoTabState;
+async function loadProxySettings() {
+  if (!proxyApi) return;
+  try {
+    const mCfg = await loadMihomoState();
+    if (mCfg && mCfg.enabled) {
+      updateModeUI('mihomo');
+    } else {
+      const p = await proxyApi.get();
+      if (p) {
+        let mode = p.mode;
+        if (!mode) {
+          mode = p.enabled ? 'custom' : 'system';
+        }
+        updateModeUI(mode);
+        document.getElementById('sel-proxy-type').value = p.type || 'http';
+        document.getElementById('txt-proxy-host').value = p.host || '127.0.0.1';
+        document.getElementById('txt-proxy-port').value = p.port || 7897;
+      }
+    }
+  } catch (err) {
+    console.error('Could not load proxy settings:', err);
+  }
+}
+
+document.getElementById('btn-save-proxy').onclick = async () => {
+  const pMsg = document.getElementById('proxy-msg');
+  pMsg.style.color = '#7aa2ff';
+  pMsg.textContent = 'Salvando e aplicando configurações de proxy...';
+  try {
+    const selectedRadio = document.querySelector('input[name="proxy-mode"]:checked');
+    const mode = selectedRadio ? selectedRadio.value : 'system';
+
+    if (mode === 'mihomo') {
+      const mRes = await mihomoApi.setConfig({
+        enabled: true
+      });
+      if (mRes && mRes.ok) {
+        pMsg.style.color = '#7ee2a8';
+        pMsg.textContent = '[Mihomo Integrado] ativado! As portas dedicadas de cada conta foram alocadas e aplicadas.';
+        await loadMihomoState();
+      } else {
+        pMsg.style.color = '#ff9a9a';
+        pMsg.textContent = 'Falha ao ativar Mihomo: ' + ((mRes && mRes.error) || 'Erro desconhecido');
+      }
+      return;
+    }
+
+    // Desativar o núcleo Mihomo ao usar outros modos
+    if (mihomoApi) {
+      await mihomoApi.setConfig({ enabled: false });
+    }
+
+    const config = {
+      mode,
+      enabled: mode === 'custom',
+      type: document.getElementById('sel-proxy-type').value,
+      host: document.getElementById('txt-proxy-host').value.trim() || '127.0.0.1',
+      port: parseInt(document.getElementById('txt-proxy-port').value, 10) || 7897,
+    };
+    const res = await proxyApi.set(config);
+    if (res && res.ok) {
+      pMsg.style.color = '#7ee2a8';
+      if (mode === 'system') {
+        pMsg.textContent = 'Alterado para [Proxy do Sistema Adaptativo / TUN]. Reconectando a janela principal!';
+      } else if (mode === 'custom') {
+        pMsg.textContent = `[Proxy Manual (${config.type.toUpperCase()}://${config.host}:${config.port})] aplicado. Reconectando a janela principal!`;
+      } else {
+        pMsg.textContent = 'Alterado para [Conexão Direta]. Reconectando a janela principal!';
+      }
+    } else {
+      pMsg.style.color = '#ff9a9a';
+      pMsg.textContent = 'Falha ao salvar: ' + ((res && res.error) || 'Erro desconhecido');
+    }
+  } catch (err) {
+    pMsg.style.color = '#ff9a9a';
+    pMsg.textContent = 'Falha ao salvar: ' + err.message;
+  }
+};
+
+const btnOpenMuseBrowser = document.getElementById('btn-open-muse-browser');
+if (btnOpenMuseBrowser) {
+  btnOpenMuseBrowser.onclick = () => {
+    if (window.connectorAPI && window.connectorAPI.openMuse) {
+      window.connectorAPI.openMuse();
+    }
+  };
+}
+
+const btnResetGoogleCache = document.getElementById('btn-reset-google-cache');
+if (btnResetGoogleCache) {
+  btnResetGoogleCache.onclick = async () => {
+    const cMsg = document.getElementById('conn-msg');
+    if (cMsg) {
+      cMsg.style.color = '#7aa2ff';
+      cMsg.textContent = 'Limpando cache de login Google e sinalizadores de bloqueio...';
+    }
+    try {
+      if (window.connectorAPI && window.connectorAPI.resetGoogleSession) {
+        const res = await window.connectorAPI.resetGoogleSession();
+        if (res && res.ok) {
+          if (cMsg) {
+            cMsg.style.color = '#7ee2a8';
+            cMsg.textContent = 'Cache de sessão Google redefinido com sucesso!';
+          }
+        } else {
+          if (cMsg) {
+            cMsg.style.color = '#ff9a9a';
+            cMsg.textContent = 'Nenhum cache encontrado ou falha na limpeza.';
+          }
+        }
+      }
+    } catch (err) {
+      if (cMsg) {
+        cMsg.style.color = '#ff9a9a';
+        cMsg.textContent = 'Falha na limpeza: ' + err.message;
+      }
+    }
+  };
+}
+
+const btnExportConfig = document.getElementById('btn-export-config');
+const btnImportConfig = document.getElementById('btn-import-config');
+const btnOpenDataDir = document.getElementById('btn-open-datadir');
+const backupMsg = document.getElementById('backup-msg');
+
+const chkExportSessions = document.getElementById('chk-export-sessions');
+if (btnExportConfig) {
+  btnExportConfig.onclick = async () => {
+    if (!window.backupAPI || !window.backupAPI.exportConfig) return;
+    const includeSessions = chkExportSessions ? chkExportSessions.checked : false;
+    if (backupMsg) {
+      backupMsg.style.color = '#7aa2ff';
+      backupMsg.textContent = includeSessions
+        ? 'Exportando backup completo criptografado (incluindo sessões)...'
+        : 'Exportando backup de configurações (sem credenciais ou chaves)...';
+    }
+    try {
+      const res = await window.backupAPI.exportConfig({ includeSessions });
+      if (res && res.ok) {
+        if (backupMsg) {
+          backupMsg.style.color = '#7ee2a8';
+          const sessionInfo = (typeof res.sessionCount === 'number' && res.sessionCount > 0)
+            ? ` (incluindo ${res.sessionCount} sessão(ões))`
+            : '';
+          const encInfo = res.encrypted ? ', criptografado' : ' (sem credenciais ou chaves)';
+          backupMsg.textContent = `${res.profileCount} conta(s) e configurações de proxy exportadas${sessionInfo}${encInfo} para: ${res.filePath}`;
+        }
+      } else if (res && !res.canceled) {
+        if (backupMsg) {
+          backupMsg.style.color = '#ff9a9a';
+          backupMsg.textContent = `Falha na exportação: ${res.error || 'Erro desconhecido'}`;
+        }
+      } else {
+        if (backupMsg) backupMsg.textContent = '';
+      }
+    } catch (err) {
+      if (backupMsg) {
+        backupMsg.style.color = '#ff9a9a';
+        backupMsg.textContent = `Erro na exportação: ${err.message}`;
+      }
+    }
+  };
+}
+
+if (btnImportConfig) {
+  btnImportConfig.onclick = async () => {
+    if (!window.backupAPI || !window.backupAPI.importConfig) return;
+    if (backupMsg) {
+      backupMsg.style.color = '#7aa2ff';
+      backupMsg.textContent = 'Lendo e validando arquivo de backup, restaurando configurações e sessões...';
+    }
+    try {
+      const res = await window.backupAPI.importConfig();
+      if (res && res.ok) {
+        if (backupMsg) {
+          backupMsg.style.color = '#7ee2a8';
+          const sessionInfo = (typeof res.restoredSessionCount === 'number' && res.restoredSessionCount > 0)
+            ? ` e ${res.restoredSessionCount} sessão(ões) restaurada(s)!`
+            : '!';
+          const extra = [];
+          if (res.skippedProfiles) extra.push(`${res.skippedProfiles} entrada(s) com ID de conta inválido ignorada(s)`);
+          if (res.removedProfiles) extra.push(`${res.removedProfiles} janela(s) de conta ausente(s) no backup fechada(s) (dados preservados localmente)`);
+          backupMsg.textContent = `${res.profileCount} conta(s) e configurações importadas${sessionInfo}${extra.length ? ' ' + extra.join('; ') : ''}`;
+        }
+        await loadProxySettings();
+        if (typeof loadMihomoTabState === 'function') {
+          await loadMihomoTabState();
+        }
+        if (typeof loadThemeAndUI === 'function') {
+          await loadThemeAndUI();
+        }
+      } else if (res && !res.canceled) {
+        if (backupMsg) {
+          backupMsg.style.color = '#ff9a9a';
+          backupMsg.textContent = `Falha na importação: ${res.error || 'Erro desconhecido'}`;
+        }
+      } else {
+        if (backupMsg) backupMsg.textContent = '';
+      }
+    } catch (err) {
+      if (backupMsg) {
+        backupMsg.style.color = '#ff9a9a';
+        backupMsg.textContent = `Erro na importação: ${err.message}`;
+      }
+    }
+  };
+}
+
+if (btnOpenDataDir) {
+  btnOpenDataDir.onclick = () => {
+    if (window.backupAPI && window.backupAPI.openDataDir) {
+      window.backupAPI.openDataDir();
+    }
+  };
+}
+
+if (window.settingsTabAPI) {
+  window.settingsTabAPI.onSwitchTab((tabId) => {
+    if (tabId === 'tab-proxy') {
+      tabProxyBtn.click();
+    } else if (tabId === 'tab-mihomo') {
+      if (tabMihomoBtn) tabMihomoBtn.click();
+    } else if (tabId === 'tab-auto') {
+      tabAutoBtn.click();
+    } else if (tabId === 'tab-hotkeys') {
+      tabHotkeysBtn.click();
+    } else if (tabId === 'tab-appearance') {
+      tabAppearanceBtn.click();
+    } else if (tabId === 'tab-security') {
+      if (tabSecurityBtn) tabSecurityBtn.click();
+    }
+  });
+}
+
+// --- Security & Master Screen Lock Logic ---
+const lockApi = window.lockAPI;
+let currentLockStatus = null;
+let modalMode = 'setup'; // 'setup' | 'change' | 'disable'
+
+const badgeLockStatus = document.getElementById('badge-lock-status');
+const descLockStatus = document.getElementById('desc-lock-status');
+const btnSetupLock = document.getElementById('btn-setup-lock');
+const btnChangePwd = document.getElementById('btn-change-pwd');
+const btnLockNow = document.getElementById('btn-lock-now');
+const btnDisableLock = document.getElementById('btn-disable-lock');
+const lockStatusMsg = document.getElementById('lock-status-msg');
+
+const chkAutoLock = document.getElementById('chk-autolock');
+const selAutoLockMinutes = document.getElementById('sel-autolock-minutes');
+const btnSaveAutoLock = document.getElementById('btn-save-autolock');
+const autoLockMsg = document.getElementById('autolock-msg');
+const txtLockShortcut = document.getElementById('txt-lock-shortcut');
+const linkGotoHotkeys = document.getElementById('link-goto-hotkeys');
+
+const pwdModalOverlay = document.getElementById('pwd-modal-overlay');
+const pwdModalTitle = document.getElementById('pwd-modal-title');
+const pwdModalDesc = document.getElementById('pwd-modal-desc');
+const pwdFieldOld = document.getElementById('pwd-field-old');
+const pwdFieldNew = document.getElementById('pwd-field-new');
+const pwdFieldConfirm = document.getElementById('pwd-field-confirm');
+const inpPwdOld = document.getElementById('inp-pwd-old');
+const inpPwdNew = document.getElementById('inp-pwd-new');
+const inpPwdConfirm = document.getElementById('inp-pwd-confirm');
+const pwdModalErr = document.getElementById('pwd-modal-err');
+const btnPwdCancel = document.getElementById('btn-pwd-cancel');
+const btnPwdConfirm = document.getElementById('btn-pwd-confirm');
+
+function getActiveLocaleCode() {
+  if (document.getElementById('rad-lang-zh')?.checked) return 'zh-CN';
+  if (document.getElementById('rad-lang-en')?.checked) return 'en';
+  return 'pt-BR';
+}
+
+function getActiveLocaleDict() {
+  const code = getActiveLocaleCode();
+  return I18N_SETTINGS[code] || I18N_SETTINGS['pt-BR'];
+}
+
+function isZhActive() {
+  return !!document.getElementById('rad-lang-zh')?.checked;
+}
+
+function isPtActive() {
+  return getActiveLocaleCode() === 'pt-BR';
+}
+
+function pickLocaleText(pt, en, zh) {
+  const code = getActiveLocaleCode();
+  if (code === 'zh-CN') return zh;
+  if (code === 'en') return en;
+  return pt;
+}
+
+async function refreshLockState() {
+  if (!lockApi) return;
+  try {
+    const status = await lockApi.getStatus();
+    if (!status) return;
+    currentLockStatus = status;
+    const t = getActiveLocaleDict();
+
+    if (badgeLockStatus && descLockStatus) {
+      if (status.enabled) {
+        badgeLockStatus.textContent = t.badgeEnabled;
+        badgeLockStatus.style.background = 'rgba(16, 185, 129, 0.15)';
+        badgeLockStatus.style.color = '#10b981';
+        badgeLockStatus.style.borderColor = 'rgba(16, 185, 129, 0.3)';
+        descLockStatus.textContent = t.lockStatusEnabled;
+
+        if (btnSetupLock) btnSetupLock.style.display = 'none';
+        if (btnChangePwd) btnChangePwd.style.display = 'inline-flex';
+        if (btnLockNow) btnLockNow.style.display = 'inline-flex';
+        if (btnDisableLock) btnDisableLock.style.display = 'inline-flex';
+      } else {
+        badgeLockStatus.textContent = t.badgeDisabled;
+        badgeLockStatus.style.background = 'rgba(154, 160, 174, 0.15)';
+        badgeLockStatus.style.color = 'var(--text-dim)';
+        badgeLockStatus.style.borderColor = 'rgba(154, 160, 174, 0.3)';
+        descLockStatus.textContent = t.lockStatusDisabled;
+
+        if (btnSetupLock) btnSetupLock.style.display = 'inline-flex';
+        if (btnChangePwd) btnChangePwd.style.display = 'none';
+        if (btnLockNow) btnLockNow.style.display = 'none';
+        if (btnDisableLock) btnDisableLock.style.display = 'none';
+      }
+    }
+
+    if (chkAutoLock) chkAutoLock.checked = !!status.autoLockEnabled;
+    if (selAutoLockMinutes) selAutoLockMinutes.value = String(status.idleMinutes || 15);
+    if (txtLockShortcut) txtLockShortcut.textContent = pretty(status.shortcut || 'CommandOrControl+Shift+L');
+  } catch (err) {
+    console.error('Failed to get lock status:', err);
+  }
+}
+
+function openPasswordModal(mode) {
+  modalMode = mode;
+  const t = getActiveLocaleDict();
+  inpPwdOld.value = '';
+  inpPwdNew.value = '';
+  inpPwdConfirm.value = '';
+  pwdModalErr.textContent = '';
+
+  if (mode === 'setup') {
+    pwdModalTitle.textContent = t.modalTitleSetup;
+    pwdModalDesc.textContent = t.modalDescSetup;
+    pwdFieldOld.style.display = 'none';
+    pwdFieldNew.style.display = 'block';
+    pwdFieldConfirm.style.display = 'block';
+  } else if (mode === 'change') {
+    pwdModalTitle.textContent = t.modalTitleChange;
+    pwdModalDesc.textContent = t.modalDescChange;
+    pwdFieldOld.style.display = 'block';
+    pwdFieldNew.style.display = 'block';
+    pwdFieldConfirm.style.display = 'block';
+  } else if (mode === 'disable') {
+    pwdModalTitle.textContent = t.modalTitleDisable;
+    pwdModalDesc.textContent = t.modalDescDisable;
+    pwdFieldOld.style.display = 'block';
+    pwdFieldNew.style.display = 'none';
+    pwdFieldConfirm.style.display = 'none';
+  }
+
+  pwdModalOverlay.style.display = 'flex';
+  setTimeout(() => {
+    if (mode === 'setup') inpPwdNew.focus();
+    else inpPwdOld.focus();
+  }, 50);
+}
+
+function closePasswordModal() {
+  pwdModalOverlay.style.display = 'none';
+  inpPwdOld.value = '';
+  inpPwdNew.value = '';
+  inpPwdConfirm.value = '';
+  pwdModalErr.textContent = '';
+}
+
+async function handleModalConfirm() {
+  const t = getActiveLocaleDict();
+  pwdModalErr.textContent = '';
+  const oldPwd = inpPwdOld.value;
+  const newPwd = inpPwdNew.value;
+  const confirmPwd = inpPwdConfirm.value;
+
+  if (modalMode === 'setup') {
+    if (!newPwd || newPwd.length < 4) {
+      pwdModalErr.textContent = t.errPwdLength;
+      inpPwdNew.focus();
+      return;
+    }
+    if (newPwd !== confirmPwd) {
+      pwdModalErr.textContent = t.errPwdMismatch;
+      inpPwdConfirm.focus();
+      return;
+    }
+    btnPwdConfirm.disabled = true;
+    try {
+      const res = await lockApi.setPassword(newPwd);
+      if (res && res.ok) {
+        closePasswordModal();
+        if (lockStatusMsg) {
+          lockStatusMsg.style.color = '#7ee2a8';
+          lockStatusMsg.textContent = pickLocaleText('Senha mestra definida e bloqueio ativado!', 'Master password set successfully!', '主密码设置成功，锁屏已启用！');
+        }
+        await refreshLockState();
+      } else {
+        pwdModalErr.textContent = (res && res.error) || pickLocaleText('Falha ao definir a senha', 'Failed to set password', '设置密码失败');
+      }
+    } catch (e) {
+      pwdModalErr.textContent = e.message;
+    } finally {
+      btnPwdConfirm.disabled = false;
+    }
+  } else if (modalMode === 'change') {
+    if (!oldPwd) {
+      pwdModalErr.textContent = t.errPwdRequired;
+      inpPwdOld.focus();
+      return;
+    }
+    if (!newPwd || newPwd.length < 4) {
+      pwdModalErr.textContent = t.errPwdLength;
+      inpPwdNew.focus();
+      return;
+    }
+    if (newPwd !== confirmPwd) {
+      pwdModalErr.textContent = t.errPwdMismatch;
+      inpPwdConfirm.focus();
+      return;
+    }
+    btnPwdConfirm.disabled = true;
+    try {
+      const res = await lockApi.changePassword(oldPwd, newPwd);
+      if (res && res.ok) {
+        closePasswordModal();
+        if (lockStatusMsg) {
+          lockStatusMsg.style.color = '#7ee2a8';
+          lockStatusMsg.textContent = pickLocaleText('Senha mestra alterada com sucesso!', 'Master password changed successfully!', '主密码修改成功！');
+        }
+        await refreshLockState();
+      } else {
+        pwdModalErr.textContent = (res && res.error) || pickLocaleText('Senha incorreta', 'Incorrect password', '密码错误');
+      }
+    } catch (e) {
+      pwdModalErr.textContent = e.message;
+    } finally {
+      btnPwdConfirm.disabled = false;
+    }
+  } else if (modalMode === 'disable') {
+    if (!oldPwd) {
+      pwdModalErr.textContent = t.errPwdRequired;
+      inpPwdOld.focus();
+      return;
+    }
+    btnPwdConfirm.disabled = true;
+    try {
+      const res = await lockApi.disableLock(oldPwd);
+      if (res && res.ok) {
+        closePasswordModal();
+        if (lockStatusMsg) {
+          lockStatusMsg.style.color = '#7ee2a8';
+          lockStatusMsg.textContent = pickLocaleText('Bloqueio de tela desativado.', 'Screen lock disabled.', '主密码锁屏保护已停用。');
+        }
+        await refreshLockState();
+      } else {
+        pwdModalErr.textContent = (res && res.error) || pickLocaleText('Senha incorreta', 'Incorrect password', '密码错误');
+      }
+    } catch (e) {
+      pwdModalErr.textContent = e.message;
+    } finally {
+      btnPwdConfirm.disabled = false;
+    }
+  }
+}
+
+if (btnSetupLock) btnSetupLock.onclick = () => openPasswordModal('setup');
+if (btnChangePwd) btnChangePwd.onclick = () => openPasswordModal('change');
+if (btnDisableLock) btnDisableLock.onclick = () => openPasswordModal('disable');
+if (btnLockNow) {
+  btnLockNow.onclick = async () => {
+    try {
+      if (lockApi) await lockApi.lockNow();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+}
+
+if (btnSaveAutoLock) {
+  btnSaveAutoLock.onclick = async () => {
+    if (!lockApi) return;
+    if (autoLockMsg) {
+      autoLockMsg.style.color = '#7aa2ff';
+      autoLockMsg.textContent = pickLocaleText('Salvando configurações de bloqueio automático...', 'Saving auto-lock settings...', '正在保存自动锁屏设置...');
+    }
+    try {
+      const autoLockEnabled = !!(chkAutoLock && chkAutoLock.checked);
+      const idleMinutes = parseInt(selAutoLockMinutes?.value || '15', 10);
+      const res = await lockApi.updateConfig({ autoLockEnabled, idleMinutes });
+      if (res && res.ok) {
+        if (autoLockMsg) {
+          autoLockMsg.style.color = '#7ee2a8';
+          autoLockMsg.textContent = pickLocaleText('Configurações de bloqueio automático salvas!', 'Auto-lock settings saved!', '自动锁屏设置已保存！');
+        }
+        await refreshLockState();
+      } else {
+        if (autoLockMsg) {
+          autoLockMsg.style.color = '#ff9a9a';
+          autoLockMsg.textContent = (res && res.error) || pickLocaleText('Falha ao atualizar o bloqueio automático', 'Failed to update auto-lock', '更新自动锁屏失败');
+        }
+      }
+    } catch (err) {
+      if (autoLockMsg) {
+        autoLockMsg.style.color = '#ff9a9a';
+        autoLockMsg.textContent = err.message;
+      }
+    }
+  };
+}
+
+if (linkGotoHotkeys) {
+  linkGotoHotkeys.onclick = (e) => {
+    e.preventDefault();
+    if (tabHotkeysBtn) tabHotkeysBtn.click();
+  };
+}
+
+if (btnPwdCancel) btnPwdCancel.onclick = closePasswordModal;
+if (btnPwdConfirm) btnPwdConfirm.onclick = handleModalConfirm;
+if (pwdModalOverlay) {
+  pwdModalOverlay.onclick = (e) => {
+    if (e.target === pwdModalOverlay) closePasswordModal();
+  };
+}
+
+[inpPwdOld, inpPwdNew, inpPwdConfirm].forEach((inp) => {
+  if (!inp) return;
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleModalConfirm();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closePasswordModal();
+    }
+  });
+});
+
+(async () => {
+  try {
+    const data = await api.get();
+    if (data) {
+      labels = data.labels || {};
+      defaults = data.defaults || {};
+      saved = { ...(data.bindings || {}) };
+      pending = { ...(data.bindings || {}) };
+      render();
+    }
+  } catch (err) {
+    console.error('Could not load hotkeys:', err);
+    setMsg('Não foi possível carregar os atalhos: ' + err, 'err');
+  }
+
+  try { await refreshAutoState(); } catch (e) { console.error(e); }
+  try { await loadThemeAndUI(); } catch (e) { console.error(e); }
+  try { await loadProxySettings(); } catch (e) { console.error(e); }
+  try { await refreshLockState(); } catch (e) { console.error(e); }
+
+  if (window.localeAPI && window.localeAPI.onChanged) {
+    window.localeAPI.onChanged(async (newLoc) => {
+      updateLangCardsUI(newLoc);
+      applySettingsLocale(newLoc);
+      try {
+        const d = await api.get();
+        if (d && d.labels) {
+          labels = d.labels || {};
+          render();
+        }
+      } catch (e) {}
+    });
+  }
+})();
+</script>
+<script>
+// 严格出口隔离开关 (2026-11-22 审查 M2)
+(() => {
+  const chk = document.getElementById('chk-mihomo-strict');
+  if (!chk || !window.mihomoAPI) return;
+  window.mihomoAPI.getConfig().then((cfg) => { chk.checked = !!(cfg && cfg.strictIsolation); }).catch(() => {});
+  chk.addEventListener('change', async () => {
+    const msg = document.getElementById('tab-mihomo-core-msg');
+    try {
+      const res = await window.mihomoAPI.setConfig({ strictIsolation: chk.checked });
+      if (msg) {
+        msg.style.color = res && res.ok ? '#7ee2a8' : '#ff9a9a';
+        msg.textContent = res && res.ok
+          ? (chk.checked ? 'Isolamento rigoroso de saída ativado' : 'Isolamento rigoroso de saída desativado')
+          : ('Falha ao salvar: ' + ((res && res.error) || 'Erro desconhecido'));
+      }
+    } catch (err) {
+      if (msg) { msg.style.color = '#ff9a9a'; msg.textContent = 'Falha ao salvar: ' + err.message; }
+    }
+  });
+})();
+</script>
+<script>
+// 出口 IP 检测与独立出口分配 (2026-11-22)。节点名、运营商等来自订阅与第三方服务, 一律用 textContent 渲染。
+(() => {
+  const api = window.exitAPI;
+  const $ = (id) => document.getElementById(id);
+  const msg = $('exit-iso-msg'), box = $('exit-iso-result'), applyBox = $('exit-iso-apply');
+  const btnAcc = $('btn-exit-check-accounts'), btnProbe = $('btn-exit-probe-nodes'), btnPlan = $('btn-exit-plan'), btnApply = $('btn-exit-apply');
+  if (!api || !msg) return;
+  const say = (text, kind) => {
+    msg.style.color = kind === 'err' ? '#ff9a9a' : kind === 'ok' ? '#7ee2a8' : kind === 'warn' ? '#f5c46b' : '#7aa2ff';
+    msg.textContent = text;
+  };
+  const busy = (on) => { [btnAcc, btnProbe, btnApply].forEach((b) => { if (b) b.disabled = on; }); if (on) btnPlan.disabled = true; };
+  const el = (tag, text, style) => { const n = document.createElement(tag); if (text !== undefined && text !== null) n.textContent = String(text); if (style) n.style.cssText = style; return n; };
+  const table = (headers, rows) => {
+    const t = el('table', null, 'width:100%; border-collapse:collapse; font-size:11.5px;');
+    const thead = el('tr');
+    headers.forEach((h) => thead.appendChild(el('th', h, 'text-align:left; padding:4px 6px; border-bottom:1px solid #2d323e; color:var(--text-muted); font-weight:600; position:sticky; top:0; background:var(--bg-card);')));
+    t.appendChild(thead);
+    rows.forEach((r) => {
+      const tr = el('tr');
+      r.cells.forEach((c) => tr.appendChild(el('td', c, 'padding:4px 6px; border-bottom:1px solid #22262e; vertical-align:top; word-break:break-all;' + (r.style || ''))));
+      t.appendChild(tr);
+    });
+    return t;
+  };
+  const place = (r) => [r.country, r.city].filter(Boolean).join(' ') || '—';
+
+  // Proteção WebRTC
+  const chkRtc = $('chk-webrtc-protect');
+  if (chkRtc && window.uiAPI) {
+    window.uiAPI.get().then((u) => { chkRtc.checked = !(u && u.webrtcProtection === false); }).catch(() => { chkRtc.checked = true; });
+    chkRtc.addEventListener('change', async () => {
+      const r = await window.uiAPI.set({ webrtcProtection: chkRtc.checked }).catch((e) => ({ ok: false, error: e.message }));
+      if (r && r.ok) say(chkRtc.checked ? 'Proteção WebRTC ativada; entra em vigor imediatamente para novas conexões' : 'Proteção WebRTC desativada: sites podem detectar seu IP real', chkRtc.checked ? 'ok' : 'warn');
+      else say('Falha ao salvar: ' + ((r && r.error) || 'Erro desconhecido'), 'err');
+    });
+  }
+
+
+  // Verificação automática periódica
+  const chkMon = $('chk-exit-monitor'), selMon = $('sel-exit-monitor-interval'), monStatus = $('exit-monitor-status');
+  const fmtInterval = (m) => (m < 60 ? `${m} min` : `${m / 60} h`);
+  const fmtTime = (ts) => {
+    if (!ts) return '—';
+    const loc = (typeof currentSettingsLocale === 'string' && currentSettingsLocale) ? currentSettingsLocale : 'pt-BR';
+    return new Date(ts).toLocaleString(loc === 'zh-CN' ? 'zh-CN' : loc === 'en' ? 'en-US' : 'pt-BR', { hour12: false });
+  };
+  const renderMonitor = (m) => {
+    if (!m) return;
+    chkMon.checked = !!m.enabled;
+    if (!selMon.options.length) (m.intervals || []).forEach((v) => { const o = document.createElement('option'); o.value = String(v); o.textContent = fmtInterval(v); selMon.appendChild(o); });
+    selMon.value = String(m.intervalMinutes);
+    selMon.disabled = !m.enabled;
+    const parts = [];
+    if (m.lastRunAt) {
+      const s = m.lastSummary || {};
+      parts.push(`Última verificação ${fmtTime(m.lastRunAt)}: ${s.reachable || 0}/${s.accounts || 0} contas acessíveis, ${s.distinctIps || 0} IP(s) distinto(s), ${s.issues ? s.issues + ' problema(s)' : 'sem problemas'}`);
+    } else parts.push('Ainda não verificado');
+    if (m.enabled && m.nextRunAt) parts.push(`Próxima ${fmtTime(m.nextRunAt)}`);
+    monStatus.textContent = parts.join('; ');
+  };
+  const refreshMonitor = () => api.getMonitor && api.getMonitor().then(renderMonitor).catch(() => {});
+  if (chkMon && api.getMonitor) {
+    refreshMonitor();
+    const save = async (patch) => {
+      const r = await api.setMonitor(patch).catch((e) => ({ ok: false, error: e.message }));
+      if (r && r.ok) renderMonitor(r.monitor);
+      else say('Falha ao salvar: ' + ((r && r.error) || 'Erro desconhecido'), 'err');
+    };
+    chkMon.addEventListener('change', () => save({ enabled: chkMon.checked }));
+    selMon.addEventListener('change', () => save({ intervalMinutes: parseInt(selMon.value, 10) }));
+  }
+
+  api.onProgress((p) => { if (p && p.total) say(`Testando saída dos nós… ${p.done}/${p.total}`); });
+
+  // ① Saída atual de cada conta
+  btnAcc.onclick = async () => {
+    busy(true); applyBox.style.display = 'none'; box.textContent = '';
+    say('Verificando o IP de saída real de cada conta…');
+    try {
+      const r = await api.checkAccounts();
+      if (!r || !r.ok) return say('Falha na verificação: ' + ((r && r.error) || 'Erro desconhecido'), 'err');
+      const s = r.summary;
+      say(`${s.accounts} conta(s), ${s.reachable} verificada(s), ${s.distinctIps} IP(s) de saída distinto(s); ${s.sharing} conta(s) compartilhando saída`, s.sharing ? 'warn' : 'ok');
+      box.appendChild(table(['Conta', 'IP de Saída', 'Região', 'Provedor', 'Status'], r.results.map((x) => ({
+        cells: [x.name, x.ok ? x.ip : '—', x.ok ? place(x) : '—', x.ok ? (x.org || '—') : '—',
+          !x.ok ? ('Falha: ' + x.error) : x.sharedWith.length ? ('Compartilhado com ' + x.sharedWith.join(', ')) : (x.viaMihomo ? 'Isolado' : 'Isolado (sem Mihomo)')],
+        style: !x.ok ? 'color:#ff9a9a;' : x.sharedWith.length ? 'color:#f5c46b;' : '',
+      }))));
+    } catch (e) { say('Falha na verificação: ' + e.message, 'err'); } finally { busy(false); btnPlan.disabled = !probed; refreshMonitor(); }
+  };
+
+  // ② Saída de todos os nós
+  let probed = false;
+  btnProbe.onclick = async () => {
+    busy(true); applyBox.style.display = 'none'; box.textContent = '';
+    say('Iniciando núcleo temporário de teste (não afeta as contas em uso)…');
+    try {
+      const r = await api.probeNodes();
+      if (!r || !r.ok) { probed = false; return say('Falha no teste: ' + ((r && r.error) || 'Erro desconhecido'), 'err'); }
+      probed = true;
+      const s = r.summary;
+      const enough = s.exitIps >= s.eligibleAccounts;
+      say(`${s.nodes} nó(s), ${s.usable} disponível(is), ${s.exitIps} IP(s) de saída distinto(s); ${s.eligibleAccounts} conta(s) usando Mihomo` + (enough ? ', suficiente para isolar todas as contas' : ', IPs insuficientes para isolar todas as contas'), enough ? 'ok' : 'warn');
+      const byIp = new Map();
+      r.results.filter((x) => x.ok).forEach((x) => { if (!byIp.has(x.ip)) byIp.set(x.ip, []); byIp.get(x.ip).push(x); });
+      const rows = [...byIp.entries()].sort((a, b) => b[1].length - a[1].length).map(([ip, list]) => ({
+        cells: [ip, place(list[0]), list[0].org || '—', list.map((n) => n.name).join('\n')],
+      }));
+      r.results.filter((x) => !x.ok).forEach((x) => rows.push({ cells: ['—', '—', '—', x.name + ' (' + x.error + ')'], style: 'color:#ff9a9a;' }));
+      const t = table(['IP de Saída', 'Região', 'Provedor', 'Nós (mesma linha = mesmo IP real)'], rows);
+      t.querySelectorAll('td:last-child').forEach((td) => { td.style.whiteSpace = 'pre-line'; });
+      box.appendChild(t);
+    } catch (e) { probed = false; say('Falha no teste: ' + e.message, 'err'); } finally { busy(false); btnPlan.disabled = !probed; }
+  };
+
+  // ③ Gerar plano
+  btnPlan.onclick = async () => {
+    busy(true); applyBox.style.display = 'none'; box.textContent = '';
+    try {
+      const r = await api.plan({ backupsPerAccount: 2 });
+      if (!r || !r.ok) return say('Falha ao gerar plano: ' + ((r && r.error) || 'Erro desconhecido'), 'err');
+      const p = r.plan, st = p.stats;
+      const parts = [`${p.assignments.length}/${st.accounts} conta(s) com saída exclusiva`, `${st.changed} alteração(ões) necessária(s)`];
+      if (p.unassigned.length) parts.push(`${p.unassigned.length} mantida(s) sem alteração por falta de IPs: ${p.unassigned.map((u) => u.name).join(', ')}`);
+      const low = p.assignments.filter((a) => a.lowTier);
+      if (low.length) parts.push(`${low.length} manteve/mantiveram nó principal de baixo multiplicador (${low.map((a) => a.name).join(', ')}), recomenda-se trocar manualmente depois`);
+      say(parts.join('; '), p.unassigned.length || low.length ? 'warn' : 'ok');
+      box.appendChild(table(['Conta', 'IP de Saída', 'Região', 'Nó Principal', 'Nós Reservas', 'Alteração'], p.assignments.map((a) => ({
+        cells: [a.name, a.exitIp, place(a), a.primary, a.queue.slice(1).join('\n') || '—',
+          !a.changed ? 'Sem alteração' : a.kept ? 'Apenas reservas' : 'Trocar saída'],
+        style: a.changed && !a.kept ? 'color:#7aa2ff;' : '',
+      }))));
+      box.querySelectorAll('td:nth-child(5)').forEach((td) => { td.style.whiteSpace = 'pre-line'; });
+      if (p.assignments.some((a) => a.backupOtherIp > 0)) {
+        box.appendChild(el('div', 'Obs.: nós reservas priorizam rotas com o mesmo IP de saída do nó principal (IP não muda no failover); se não houver suficientes, usa outro IP livre, alterando o IP em caso de falha do principal.', 'margin-top:6px; font-size:11px; color:var(--text-muted);'));
+      }
+      applyBox.style.display = st.changed ? '' : 'none';
+      if (!st.changed) say('A configuração atual já garante saída exclusiva para cada conta, nenhuma alteração necessária.', 'ok');
+    } catch (e) { say('Falha ao gerar plano: ' + e.message, 'err'); } finally { busy(false); btnPlan.disabled = !probed; }
+  };
+
+  // Aplicar
+  btnApply.onclick = async () => {
+    busy(true);
+    say('Aplicando plano e recarregando o proxy…');
+    try {
+      const r = await api.apply({ enableStrict: $('chk-exit-apply-strict').checked });
+      if (!r || !r.ok) return say('Falha ao aplicar: ' + ((r && r.error) || 'Erro desconhecido'), 'err');
+      applyBox.style.display = 'none';
+      const strictChk = $('chk-mihomo-strict'); if (strictChk) strictChk.checked = !!r.strictIsolation;
+      say(`Saída atualizada para ${r.changed} conta(s). Clique em "① Verificar saída das contas" para confirmar o resultado.`, 'ok');
+    } catch (e) { say('Falha ao aplicar: ' + e.message, 'err'); } finally { busy(false); btnPlan.disabled = true; probed = false; }
+  };
+})();
+</script>
+</body>
+</html>

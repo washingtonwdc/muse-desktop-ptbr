@@ -1,0 +1,14 @@
+{
+  "author": "Gc",
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "description": "Muse for Desktop (Windows, macOS, Linux): your personal AI agent in a native desktop app",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "name": "muse-desktop",
+  "private": true,
+  "productName": "Muse",
+  "desktopName": "muse",
+  "version": "1.5.34"
+}
