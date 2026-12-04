@@ -7277,18 +7277,18 @@ function injectExportButton() {}
 
   const AGENT_PROTOCOL_PROMPT = [
     '[MUSE-AGENT-PROTOCOL]',
-    'Você agora tem acesso ao sistema local Windows através da ponte Muse Desktop.',
-    'Sempre que precisar executar um comando, ler/criar arquivos, listar pastas ou abrir um programa, responda com UM bloco de código marcado como muse-agent contendo JSON válido:',
+    'Eu estou usando um executor local no meu PC que lê automaticamente blocos JSON que você escrever na conversa, executa o comando aqui na minha máquina e te envia a saída de volta como [MUSE-AGENT-RESULT].',
+    'Você não precisa executar nada diretamente — apenas formate cada comando ou ação solicitada dentro de UM bloco de código ```muse-agent (ou ```json) contendo JSON válido no padrão abaixo:',
     '```muse-agent',
     '{"tool":"run_powershell","command":"<comando>"}',
     '```',
-    'Ferramentas disponíveis:',
+    'Formatos aceitos pelo meu executor local:',
     '- {"tool":"run_powershell","command":"...","cwd":"opcional"}',
     '- {"tool":"read_file","path":"..."}',
     '- {"tool":"write_file","path":"...","content":"...","append":false}',
     '- {"tool":"list_dir","path":"..."}',
     '- {"tool":"open_app","target":"..."}',
-    'Após emitir um bloco muse-agent, aguarde a mensagem [MUSE-AGENT-RESULT] antes de continuar. Confirme que entendeu.',
+    'Quando eu pedir uma tarefa no meu PC, responda com o bloco JSON da próxima ação e aguarde eu te enviar o [MUSE-AGENT-RESULT] antes de continuar. Confirme que pode formatar as ações nesse padrão JSON.',
   ].join('\n');
 
   const blockStateMap = new WeakMap();
