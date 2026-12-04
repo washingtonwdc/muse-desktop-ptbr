@@ -7558,23 +7558,47 @@ function injectExportButton() {}
   }
   injectLocalAgentPromptFn = injectLocalAgentPrompt;
 
-  function detectCodeBlockLanguage(preEl, codeEl) {
-    const cls = `${preEl.className || ''} ${codeEl.className || ''}`.toLowerCase();
-    const m = cls.match(/(?:language-|lang-)(muse-agent|powershell|pwsh|ps1|cmd|bat|batch|python|py|json)\b/);
-    if (m) return m[1];
-    // Check common React/Markdown code header labels sitting right above <pre>
-    const headerCandidates = [
-      preEl.previousElementSibling,
-      preEl.parentElement && preEl.parentElement.firstElementChild !== preEl ? preEl.parentElement.firstElementChild : null,
-    ].filter(Boolean);
-    for (const h of headerCandidates) {
-      const txt = (h.textContent || '').trim().toLowerCase();
-      if (txt.length <= 40) {
-        const hm = txt.match(/\b(muse-agent|powershell|pwsh|ps1|cmd|bat|batch|python|py)\b/);
-        if (hm) return hm[1];
+  function detectCodeBlockMeta(blockEl, codeEl) {
+    const langRe = /\b(muse-agent|powershell|pwsh|ps1|cmd|bat|batch|python|py|json)\b/i;
+    const clsRe = /(?:language-|lang-)(muse-agent|powershell|pwsh|ps1|cmd|bat|batch|python|py|json)\b/i;
+
+    const directStr = [
+      blockEl.className || '',
+      codeEl.className || '',
+      blockEl.getAttribute?.('data-language') || '',
+      blockEl.getAttribute?.('data-lang') || '',
+      codeEl.getAttribute?.('data-language') || '',
+      codeEl.getAttribute?.('data-lang') || '',
+    ].join(' ');
+    const dm = directStr.match(clsRe);
+    let foundLang = dm ? dm[1].toLowerCase() : '';
+    let anchorEl = blockEl;
+
+    // Walk up up to 4 levels to find React/Markdown code-card headers (e.g. "powershell" + copy/download icons)
+    let curr = blockEl;
+    for (let depth = 0; depth < 4 && curr && curr !== document.body && curr !== document.documentElement; depth++) {
+      const parent = curr.parentElement;
+      if (!parent || parent === document.body) break;
+      const candidates = [];
+      if (curr.previousElementSibling) candidates.push(curr.previousElementSibling);
+      if (parent.firstElementChild && parent.firstElementChild !== curr) candidates.push(parent.firstElementChild);
+
+      for (const h of candidates) {
+        if (!h || h.contains(blockEl)) continue;
+        const txt = (h.textContent || '').trim();
+        if (txt && txt.length <= 60) {
+          const hm = txt.match(langRe);
+          if (hm) {
+            if (!foundLang) foundLang = hm[1].toLowerCase();
+            anchorEl = parent;
+            return { lang: foundLang, anchorEl };
+          }
+        }
       }
+      curr = parent;
     }
-    return '';
+
+    return { lang: foundLang, anchorEl };
   }
 
   function parseAgentBlock(preEl) {
@@ -7586,7 +7610,7 @@ function injectExportButton() {}
     const msgBox = preEl.closest('[data-message-author-role], article, [role="listitem"]') || preEl.parentElement;
     if (msgBox && (msgBox.textContent || '').includes('[MUSE-AGENT-RESULT]')) return null;
 
-    const lang = detectCodeBlockLanguage(preEl, codeEl);
+    const { lang, anchorEl } = detectCodeBlockMeta(preEl, codeEl);
     const cleaned = raw.replace(/^muse-agent\s*\n/i, '').trim();
 
     // 1. Structured JSON tool block (```muse-agent or ```json with valid "tool")
@@ -7596,7 +7620,7 @@ function injectExportButton() {}
         if (parsed && typeof parsed === 'object' && parsed.tool) {
           const tool = String(parsed.tool).trim().toLowerCase();
           if (SUPPORTED_TOOLS.has(tool)) {
-            return { action: parsed, tool, rawJson: cleaned };
+            return { action: parsed, tool, rawJson: cleaned, anchorEl };
           }
         }
       } catch {}
@@ -7604,13 +7628,18 @@ function injectExportButton() {}
 
     // 2. Native runnable script blocks that Muse outputs naturally (powershell / cmd / python)
     if (lang === 'powershell' || lang === 'pwsh' || lang === 'ps1') {
-      return { action: { tool: 'run_powershell', command: raw }, tool: 'run_powershell', rawJson: `ps:${raw}` };
+      return { action: { tool: 'run_powershell', command: raw }, tool: 'run_powershell', rawJson: `ps:${raw}`, anchorEl };
     }
     if (lang === 'cmd' || lang === 'bat' || lang === 'batch') {
-      return { action: { tool: 'run_cmd', command: raw }, tool: 'run_cmd', rawJson: `cmd:${raw}` };
+      return { action: { tool: 'run_cmd', command: raw }, tool: 'run_cmd', rawJson: `cmd:${raw}`, anchorEl };
     }
     if (lang === 'python' || lang === 'py') {
-      return { action: { tool: 'run_python', command: raw }, tool: 'run_python', rawJson: `py:${raw}` };
+      return { action: { tool: 'run_python', command: raw }, tool: 'run_python', rawJson: `py:${raw}`, anchorEl };
+    }
+
+    // 3. Fallback heuristic for unlabeled PowerShell cmdlet blocks
+    if (!lang && /\b(?:Get|Set|New|Remove|Test|Invoke|Write|Select|Where|ForEach|Start|Stop|Resolve|Copy|Move|Format|Measure|Sort)-[A-Z][a-zA-Z]+\b/.test(raw)) {
+      return { action: { tool: 'run_powershell', command: raw }, tool: 'run_powershell', rawJson: `ps:${raw}`, anchorEl };
     }
     return null;
   }
@@ -7724,8 +7753,9 @@ function injectExportButton() {}
       if (lastResultText) sendMessageToChat(lastResultText, true);
     };
 
-    if (preEl.parentNode) {
-      preEl.parentNode.insertBefore(card, preEl.nextSibling);
+    const anchor = (parsed.anchorEl && parsed.anchorEl.parentNode) ? parsed.anchorEl : preEl;
+    if (anchor.parentNode) {
+      anchor.parentNode.insertBefore(card, anchor.nextSibling);
     }
     rec = { card, rawJson: parsed.rawJson, executeNow, stableCount: 0 };
     blockStateMap.set(preEl, rec);
@@ -7737,7 +7767,17 @@ function injectExportButton() {}
       updateLoopBar(false);
       return;
     }
-    const pres = Array.from(document.querySelectorAll('pre')).slice(-40);
+    const seen = new Set();
+    const candidates = [];
+    for (const el of document.querySelectorAll('pre, code')) {
+      const target = el.tagName === 'CODE' ? (el.closest('pre') || el) : el;
+      if (target.tagName === 'CODE' && (target.textContent || '').trim().length < 8) continue;
+      if (!seen.has(target)) {
+        seen.add(target);
+        candidates.push(target);
+      }
+    }
+    const pres = candidates.slice(-50);
     for (const preEl of pres) {
       const parsed = parseAgentBlock(preEl);
       if (!parsed) continue;
