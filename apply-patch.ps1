@@ -21,7 +21,7 @@ $packedAsar = Join-Path $env:TEMP ("muse-app-" + [Guid]::NewGuid().ToString('N')
 try {
   New-Item -ItemType Directory -Force -Path $staging | Out-Null
 
-  $exclude = @('.git', '.gitignore', 'README.md', 'apply-patch.ps1', 'node_modules')
+  $exclude = @('.git', '.gitignore', 'README.md', 'CONTRIBUTING.md', 'LICENSE', 'apply-patch.ps1', 'node_modules')
   Get-ChildItem -Path $repoRoot -Force | Where-Object { $exclude -notcontains $_.Name } | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination $staging -Recurse -Force
   }
@@ -46,6 +46,27 @@ try {
 
   Copy-Item -Path $packedAsar -Destination $targetAsar -Force
   Write-Host "Novo app.asar aplicado em: $targetAsar"
+
+  $srcIco = Join-Path $repoRoot 'assets\icon.ico'
+  $dstIco = Join-Path $museDir 'muse_custom.ico'
+  if (Test-Path $srcIco) {
+    Copy-Item -Path $srcIco -Destination $dstIco -Force
+    try {
+      $ws = New-Object -ComObject WScript.Shell
+      $desktopDir = [Environment]::GetFolderPath('Desktop')
+      $shortcuts = @(
+        (Join-Path $desktopDir 'Muse.lnk'),
+        (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Muse.lnk')
+      )
+      foreach ($lnk in $shortcuts) {
+        if (Test-Path $lnk) {
+          $sc = $ws.CreateShortcut($lnk)
+          $sc.IconLocation = "$dstIco,0"
+          $sc.Save()
+        }
+      }
+    } catch {}
+  }
 
   $stateFile = Join-Path $env:APPDATA 'Muse\app-state.json'
   if (Test-Path $stateFile) {

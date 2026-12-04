@@ -373,184 +373,391 @@ function injectThemeStyles() {
       animation: museIconSpin 0.9s linear infinite;
     }
 
-    /* Left-Bottom Integrated Settings Popover & Controls */
+    /* Left-Bottom Integrated Settings Popover & Controls (Adaptive Control Center UI) */
     #acct-settings-pop {
+      --pop-bg-body: #0f172a;
+      --pop-bg-card: #1e293b;
+      --pop-bg-badge: #334155;
+      --pop-bg-badge-active: #064e3b;
+      --pop-bg-badge-paused: rgba(245, 158, 11, 0.16);
+      --pop-border: #334155;
+      --pop-text-primary: #f8fafc;
+      --pop-text-secondary: #cbd5e1;
+      --pop-text-muted: #94a3b8;
+      --pop-accent-blue: #2563eb;
+      --pop-accent-blue-hover: #1d4ed8;
+      --pop-accent-purple: #818cf8;
+      --pop-badge-text: #cbd5e1;
+      --pop-badge-text-active: #4ade80;
+      --pop-badge-text-paused: #fbbf24;
+      --pop-toggle-off: #475569;
+      --pop-toggle-on: #2563eb;
+      --pop-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --pop-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
+
+      container-type: inline-size;
+      container-name: muse-popover;
       position: fixed;
       left: 56px;
       bottom: 14px;
       z-index: 2147483646;
-      width: 312px;
-      background: rgba(18, 20, 27, 0.95);
-      backdrop-filter: blur(24px) saturate(140%);
-      -webkit-backdrop-filter: blur(24px) saturate(140%);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 14px 15px;
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      color: #e8eaf0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 12.5px;
+      width: clamp(276px, 26vw, 336px);
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 64px);
+      max-height: min(500px, calc(100dvh - 64px));
+      overflow: hidden;
+      background: var(--pop-bg-body);
+      border: 1px solid var(--pop-border);
+      border-radius: 14px;
+      padding: 0;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52), 0 4px 12px rgba(0, 0, 0, 0.28);
+      color: var(--pop-text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: clamp(11.5px, 3.7cqi, 12.5px);
       user-select: none;
       display: none;
       flex-direction: column;
-      gap: 10px;
-      animation: musePopoverFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      gap: 0;
+      animation: musePopoverFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      box-sizing: border-box;
+    }
+    #acct-settings-pop *, #acct-settings-pop *::before, #acct-settings-pop *::after {
+      box-sizing: border-box;
     }
     @keyframes musePopoverFadeIn {
-      from { opacity: 0; transform: translateY(8px) scale(0.96); }
+      from { opacity: 0; transform: translateY(6px) scale(0.97); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .acct-popover-header {
+      flex-shrink: 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-      padding-bottom: 10px;
+      gap: 8px;
+      padding: clamp(9px, 3cqi, 12px) clamp(12px, 4cqi, 15px);
+      background: var(--pop-bg-card);
+      border-bottom: 1px solid var(--pop-border);
+      border-radius: 14px 14px 0 0;
     }
     .acct-popover-title {
       font-weight: 700;
-      font-size: 13px;
+      font-size: clamp(12.5px, 4.1cqi, 14px);
       letter-spacing: -0.01em;
-      color: #f8fafc;
+      color: var(--pop-text-primary);
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
+      min-width: 0;
+    }
+    .acct-popover-title > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .acct-popover-title .muse-ui-icon {
-      color: #818cf8;
+      color: var(--pop-accent-purple);
+      flex-shrink: 0;
     }
     .acct-popover-close {
       background: transparent;
       border: none;
-      color: #8a909d;
+      color: var(--pop-text-muted);
       cursor: pointer;
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      border-radius: 7px;
+      border-radius: 6px;
       transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
     }
     .acct-popover-close:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
+      background: var(--pop-bg-badge);
+      color: var(--pop-text-primary);
     }
     .acct-popover-close:active {
       transform: scale(0.92);
     }
     .acct-popover-close:focus-visible,
     .acct-pop-btn:focus-visible {
-      outline: 2px solid #3b82f6;
+      outline: 2px solid var(--pop-accent-blue);
       outline-offset: 2px;
+    }
+    .acct-pop-body {
+      padding: clamp(10px, 3.2cqi, 13px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 2.6cqi, 10px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      min-height: 0;
+      flex: 1 1 auto;
+    }
+    .acct-pop-body::-webkit-scrollbar {
+      width: 5px;
+    }
+    .acct-pop-body::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .acct-pop-body::-webkit-scrollbar-thumb {
+      background: var(--pop-border);
+      border-radius: 999px;
+    }
+    .acct-pop-card {
+      background: var(--pop-bg-card);
+      border: 1px solid var(--pop-border);
+      border-radius: 12px;
+      padding: clamp(10px, 3.2cqi, 13px);
+      box-shadow: var(--pop-shadow-sm);
+    }
+    .acct-pop-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .acct-pop-card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .acct-pop-card-title-group .muse-ui-icon {
+      color: var(--pop-text-primary);
+      flex-shrink: 0;
+    }
+    .acct-pop-card-title {
+      font-size: clamp(12px, 3.9cqi, 13px);
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--pop-text-primary);
+    }
+    .acct-pop-card-subtitle {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--pop-text-muted);
+      margin-top: 1px;
     }
     .acct-pop-badge {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      font-size: 10.5px;
-      font-weight: 600;
       padding: 3px 8px;
       border-radius: 999px;
-      background: rgba(59, 130, 246, 0.15);
-      color: #60a5fa;
-      border: 1px solid rgba(59, 130, 246, 0.3);
+      background: var(--pop-bg-badge);
+      color: var(--pop-badge-text);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
       white-space: nowrap;
+      border: 1px solid var(--pop-border);
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
     .acct-pop-badge.on {
-      background: rgba(16, 185, 129, 0.14);
-      color: #34d399;
-      border-color: rgba(16, 185, 129, 0.32);
+      background: var(--pop-bg-badge-active);
+      color: var(--pop-badge-text-active);
+      border-color: transparent;
     }
     .acct-pop-badge.paused {
-      background: rgba(245, 158, 11, 0.14);
-      color: #fbbf24;
-      border-color: rgba(245, 158, 11, 0.32);
+      background: var(--pop-bg-badge-paused);
+      color: var(--pop-badge-text-paused);
+      border-color: rgba(245, 158, 11, 0.35);
     }
     .acct-pop-badge.off {
-      background: rgba(107, 114, 128, 0.16);
-      color: #9ca3af;
-      border-color: rgba(107, 114, 128, 0.32);
+      background: var(--pop-bg-badge);
+      color: var(--pop-badge-text);
+      border-color: var(--pop-border);
     }
-    .acct-pop-row {
+    .acct-pop-list {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 4px 0;
+      flex-direction: column;
+      gap: clamp(7px, 2.2cqi, 9px);
     }
-    .acct-pop-row label,
-    .acct-pop-scope-item {
+    .acct-pop-control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 22px;
       cursor: pointer;
+    }
+    .acct-pop-control-label {
       display: flex;
       align-items: center;
       gap: 7px;
-      font-size: 12px;
-      color: #d1d5db;
-      transition: color 0.15s ease;
+      min-width: 0;
+      font-size: clamp(11.5px, 3.7cqi, 12.5px);
+      font-weight: 500;
+      color: var(--pop-text-primary);
+      line-height: 1.3;
     }
-    .acct-pop-row label:hover,
-    .acct-pop-scope-item:hover {
-      color: #f8fafc;
+    .acct-pop-control-label > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .acct-pop-row input[type="checkbox"],
-    .acct-pop-scope-item input[type="checkbox"] {
-      accent-color: #3b82f6;
-      cursor: pointer;
-      margin: 0;
+    .acct-pop-control-label .muse-ui-icon {
+      color: var(--pop-text-muted);
       flex-shrink: 0;
     }
-    .acct-pop-scope-item {
-      font-size: 11.5px;
-      padding: 3px 4px;
-      border-radius: 6px;
-      transition: background-color 0.15s ease, color 0.15s ease;
+    .acct-pop-control-label .acct-sub {
+      color: var(--pop-text-muted);
+      font-weight: 400;
+      font-size: 0.92em;
     }
-    .acct-pop-scope-item:hover {
-      background: rgba(255, 255, 255, 0.05);
+    .acct-pop-divider {
+      border: none;
+      border-top: 1px dashed var(--pop-border);
+      margin: 10px 0 8px;
     }
-    .acct-pop-scope-item .muse-ui-icon {
-      color: #94a3b8;
+    .acct-pop-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--pop-text-muted);
+      margin-bottom: 8px;
     }
-    .acct-pop-card {
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 11px;
-      padding: 10px 11px;
+    .acct-pop-switch {
+      position: relative;
+      display: inline-block;
+      width: 32px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .acct-pop-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+    .acct-pop-slider {
+      position: absolute;
+      inset: 0;
+      background-color: var(--pop-toggle-off);
+      border-radius: 999px;
+      transition: background-color 0.2s ease;
+    }
+    .acct-pop-slider::before {
+      content: "";
+      position: absolute;
+      height: 12px;
+      width: 12px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s ease;
+    }
+    .acct-pop-switch input:checked + .acct-pop-slider {
+      background-color: var(--pop-toggle-on);
+    }
+    .acct-pop-switch input:checked + .acct-pop-slider::before {
+      transform: translateX(14px);
+    }
+    .acct-pop-switch input:focus-visible + .acct-pop-slider {
+      outline: 2px solid var(--pop-accent-blue);
+      outline-offset: 2px;
+    }
+    .acct-pop-quick-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
     }
     .acct-pop-btn {
       width: 100%;
-      padding: 7px 10px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      color: #e5e7eb;
-      border-radius: 8px;
+      min-width: 0;
+      padding: 7px 8px;
+      background: var(--pop-bg-card);
+      border: 1px solid var(--pop-border);
+      color: var(--pop-text-primary);
+      border-radius: 9px;
       cursor: pointer;
-      font-size: 12px;
-      font-weight: 500;
+      font-size: clamp(11px, 3.5cqi, 12px);
+      font-weight: 600;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: var(--pop-shadow-sm);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
     }
     .acct-pop-btn:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.22);
-      color: #fff;
+      background: var(--pop-bg-badge);
     }
     .acct-pop-btn:active {
       transform: scale(0.98);
     }
     .acct-pop-btn.primary {
-      background: linear-gradient(180deg, #4263eb 0%, #3451d1 100%);
-      border-color: rgba(99, 102, 241, 0.55);
-      color: #fff;
+      padding: 9px 12px;
+      background: var(--pop-accent-blue);
+      border: none;
+      color: #ffffff;
+      font-size: clamp(11.5px, 3.7cqi, 12.5px);
       font-weight: 600;
-      box-shadow: 0 2px 8px rgba(59, 91, 253, 0.32);
+      box-shadow: var(--pop-shadow-md);
     }
     .acct-pop-btn.primary:hover {
-      background: linear-gradient(180deg, #4f6ef7 0%, #3b5bfd 100%);
-      box-shadow: 0 4px 14px rgba(59, 91, 253, 0.45);
+      background: var(--pop-accent-blue-hover);
+    }
+    .acct-pop-btn.primary:active {
+      transform: scale(0.99);
+    }
+
+    /* Adaptive Container & Viewport Density Rules */
+    @container muse-popover (max-width: 305px) {
+      .acct-pop-control-label .acct-sub {
+        display: none;
+      }
+      .acct-pop-btn {
+        padding: 6px 6px;
+        gap: 4px;
+      }
+    }
+    @media (max-height: 620px) {
+      .acct-popover-header {
+        padding: 8px 12px;
+      }
+      .acct-pop-body {
+        padding: 9px 10px;
+        gap: 7px;
+      }
+      .acct-pop-card {
+        padding: 9px 10px;
+      }
+      .acct-pop-card-header {
+        margin-bottom: 7px;
+      }
+      .acct-pop-card-subtitle {
+        display: none;
+      }
+      .acct-pop-list {
+        gap: 6px;
+      }
+      .acct-pop-divider {
+        margin: 8px 0 6px;
+      }
+      .acct-pop-section-label {
+        margin-bottom: 6px;
+      }
+      .acct-pop-scope-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 10px;
+      }
+      .acct-pop-scope-list .acct-sub {
+        display: none;
+      }
+      .acct-pop-btn {
+        padding: 6px 7px;
+      }
+      .acct-pop-btn.primary {
+        padding: 8px 10px;
+      }
     }
 
     /* Automation & Hub Toasts */
@@ -593,56 +800,26 @@ function injectThemeStyles() {
 
     /* Light Mode Theme Overrides */
     [data-ui-theme="light"] #acct-settings-pop {
-      background: rgba(255, 255, 255, 0.97) !important;
-      color: #1e293b !important;
-      border-color: rgba(15, 23, 42, 0.12) !important;
+      --pop-bg-body: #f8fafc;
+      --pop-bg-card: #ffffff;
+      --pop-bg-badge: #eef2f6;
+      --pop-bg-badge-active: #dcfce7;
+      --pop-bg-badge-paused: #fef3c7;
+      --pop-border: #e2e8f0;
+      --pop-text-primary: #0f172a;
+      --pop-text-secondary: #475569;
+      --pop-text-muted: #64748b;
+      --pop-accent-blue: #2563eb;
+      --pop-accent-blue-hover: #1d4ed8;
+      --pop-accent-purple: #6366f1;
+      --pop-badge-text: #64748b;
+      --pop-badge-text-active: #15803d;
+      --pop-badge-text-paused: #b45309;
+      --pop-toggle-off: #cbd5e1;
+      --pop-toggle-on: #2563eb;
+      --pop-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --pop-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
       box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06) !important;
-    }
-    [data-ui-theme="light"] .acct-popover-header {
-      border-bottom-color: rgba(15, 23, 42, 0.08) !important;
-    }
-    [data-ui-theme="light"] .acct-popover-title {
-      color: #0f172a !important;
-    }
-    [data-ui-theme="light"] .acct-popover-title .muse-ui-icon {
-      color: #4f46e5 !important;
-    }
-    [data-ui-theme="light"] .acct-popover-close {
-      color: #64748b !important;
-    }
-    [data-ui-theme="light"] .acct-popover-close:hover {
-      background: rgba(15, 23, 42, 0.06) !important;
-      color: #0f172a !important;
-    }
-    [data-ui-theme="light"] .acct-pop-card {
-      background: #f8fafc !important;
-      border-color: #e2e8f0 !important;
-    }
-    [data-ui-theme="light"] .acct-pop-row label,
-    [data-ui-theme="light"] .acct-pop-scope-item {
-      color: #334155 !important;
-    }
-    [data-ui-theme="light"] .acct-pop-scope-item:hover {
-      background: rgba(15, 23, 42, 0.04) !important;
-      color: #0f172a !important;
-    }
-    [data-ui-theme="light"] .acct-pop-scope-item .muse-ui-icon {
-      color: #64748b !important;
-    }
-    [data-ui-theme="light"] .acct-pop-btn {
-      background: #f1f5f9 !important;
-      border-color: #cbd5e1 !important;
-      color: #1e293b !important;
-    }
-    [data-ui-theme="light"] .acct-pop-btn:hover {
-      background: #e2e8f0 !important;
-      border-color: #94a3b8 !important;
-      color: #0f172a !important;
-    }
-    [data-ui-theme="light"] .acct-pop-btn.primary {
-      background: linear-gradient(180deg, #3b5bfd 0%, #2b49e0 100%) !important;
-      border-color: #2b49e0 !important;
-      color: #ffffff !important;
     }
     [data-ui-theme="light"] #acct-dock {
       background: rgba(255, 255, 255, 0.94) !important;
@@ -1184,7 +1361,50 @@ ipcRenderer.on('muse-export:scrape', async () => {
       }
     });
 
+    window.addEventListener('resize', () => {
+      if (popoverContainer && popoverContainer.style.display === 'flex') {
+        positionSettingsPopover(popoverContainer);
+      }
+    });
+
     return popoverContainer;
+  }
+
+  function positionSettingsPopover(pop) {
+    if (!pop) return;
+    const settingsBtn = document.getElementById('acct-dock-settings-btn');
+    const margin = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const popWidth = Math.min(pop.offsetWidth || 320, vw - margin * 2);
+
+    if (settingsBtn) {
+      const rect = settingsBtn.getBoundingClientRect();
+      const preferredLeft = rect.right - popWidth;
+      const left = Math.max(margin, Math.min(vw - popWidth - margin, preferredLeft));
+      const spaceAbove = rect.top - margin - 8;
+      const spaceBelow = vh - rect.bottom - margin - 8;
+
+      pop.style.left = `${Math.round(left)}px`;
+      if (spaceAbove >= 260 || spaceAbove >= spaceBelow) {
+        const bottom = Math.max(margin, vh - rect.top + 8);
+        const availH = Math.max(200, vh - bottom - margin);
+        pop.style.top = 'auto';
+        pop.style.bottom = `${Math.round(bottom)}px`;
+        pop.style.maxHeight = `${Math.round(Math.min(500, availH))}px`;
+      } else {
+        const top = Math.max(margin, rect.bottom + 8);
+        const availH = Math.max(200, vh - top - margin);
+        pop.style.bottom = 'auto';
+        pop.style.top = `${Math.round(top)}px`;
+        pop.style.maxHeight = `${Math.round(Math.min(500, availH))}px`;
+      }
+    } else {
+      pop.style.left = `${margin}px`;
+      pop.style.bottom = `${margin}px`;
+      pop.style.top = 'auto';
+      pop.style.maxHeight = `${Math.round(Math.min(500, vh - margin * 2))}px`;
+    }
   }
 
   function toggleSettingsPopover() {
@@ -1194,16 +1414,8 @@ ipcRenderer.on('muse-export:scrape', async () => {
       pop.style.display = 'none';
     } else {
       renderSettingsPopoverContent();
-      const settingsBtn = document.getElementById('acct-dock-settings-btn');
-      if (settingsBtn) {
-        const rect = settingsBtn.getBoundingClientRect();
-        const popWidth = 295;
-        const left = Math.max(12, Math.min(window.innerWidth - popWidth - 12, rect.right - popWidth));
-        const bottom = Math.max(12, window.innerHeight - rect.top + 8);
-        pop.style.left = `${left}px`;
-        pop.style.bottom = `${bottom}px`;
-      }
       pop.style.display = 'flex';
+      positionSettingsPopover(pop);
     }
   }
 
@@ -1224,6 +1436,20 @@ ipcRenderer.on('muse-export:scrape', async () => {
     return { cls: 'paused', text: t.badgePaused, borderColor: '#f59e0b' };
   }
 
+  function formatLabelWithSub(text) {
+    const str = String(text || '');
+    const m = str.match(/^(.*?)(\s*\([^)]+\))$/);
+    if (!m) return str;
+    return `${m[1]}<span class="acct-sub">${m[2]}</span>`;
+  }
+
+  function splitTitleSubtitle(text) {
+    const str = String(text || '');
+    const m = str.match(/^(.*?)\s*(\([^)]+\))$/);
+    if (!m) return { main: str, sub: '' };
+    return { main: m[1].trim(), sub: m[2].trim() };
+  }
+
   function renderSettingsPopoverContent() {
     const pop = ensureSettingsPopover();
     if (!pop) return;
@@ -1231,91 +1457,139 @@ ipcRenderer.on('muse-export:scrape', async () => {
     const hostname = location.hostname || (currentLocale === 'zh-CN' ? '当前网站' : currentLocale === 'pt-BR' ? 'Site atual' : 'Current Site');
     const siteAllowed = isCurrentSiteAllowed();
     const meta = getAutoBadgeMeta();
+    const autoHeading = splitTitleSubtitle(t.autoAllowTitle);
 
     pop.innerHTML = `
-      <div class="acct-popover-header">
+      <header class="acct-popover-header">
         <div class="acct-popover-title">
-          ${uiIcon('settings', 15)}
+          ${uiIcon('settings', 16)}
           <span>${stripLeadingIcon(t.popoverTitle)}</span>
         </div>
-        <button class="acct-popover-close" id="acct-pop-close-btn" title="${t.closeToast}">${uiIcon('close', 14)}</button>
-      </div>
+        <button class="acct-popover-close" id="acct-pop-close-btn" title="${t.closeToast}" aria-label="${t.closeToast}">${uiIcon('close', 15)}</button>
+      </header>
 
-      <!-- 自动化审批区块 -->
-      <div class="acct-pop-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-          <span style="font-weight:600; font-size:12px; display:inline-flex; align-items:center; gap:5px;">${uiIcon('shield', 13)}<span>${t.autoAllowTitle}</span></span>
-          <span class="acct-pop-badge ${meta.cls}">${uiIcon('zap', 11)}<span>${stripLeadingIcon(meta.text)}</span></span>
+      <div class="acct-pop-body">
+        <!-- Aprovação Automática -->
+        <section class="acct-pop-card">
+          <div class="acct-pop-card-header">
+            <div class="acct-pop-card-title-group">
+              ${uiIcon('shield', 15)}
+              <div>
+                <div class="acct-pop-card-title">${autoHeading.main}</div>
+                ${autoHeading.sub ? `<div class="acct-pop-card-subtitle">${autoHeading.sub}</div>` : ''}
+              </div>
+            </div>
+            <div class="acct-pop-badge ${meta.cls}">
+              ${uiIcon('zap', 11)}
+              <span>${stripLeadingIcon(meta.text)}</span>
+            </div>
+          </div>
+
+          <div class="acct-pop-list">
+            <label class="acct-pop-control-row">
+              <span class="acct-pop-control-label">
+                <span>${formatLabelWithSub(t.masterSwitch)}</span>
+              </span>
+              <span class="acct-pop-switch">
+                <input type="checkbox" id="acct-pop-chk-master" ${autoState.enabled ? 'checked' : ''}>
+                <span class="acct-pop-slider"></span>
+              </span>
+            </label>
+
+            <label class="acct-pop-control-row">
+              <span class="acct-pop-control-label">
+                <span>${formatLabelWithSub(t.allowAll)}</span>
+              </span>
+              <span class="acct-pop-switch">
+                <input type="checkbox" id="acct-pop-chk-allowall" ${autoState.autoAllowAll ? 'checked' : ''}>
+                <span class="acct-pop-slider"></span>
+              </span>
+            </label>
+
+            <label class="acct-pop-control-row">
+              <span class="acct-pop-control-label">
+                ${uiIcon('globe', 14)}
+                <span>${formatLabelWithSub(t.enableOnSite(hostname))}</span>
+              </span>
+              <span class="acct-pop-switch">
+                <input type="checkbox" id="acct-pop-chk-site" ${siteAllowed ? 'checked' : ''}>
+                <span class="acct-pop-slider"></span>
+              </span>
+            </label>
+          </div>
+
+          <hr class="acct-pop-divider" />
+
+          <div class="acct-pop-section-label">${t.actionScope}</div>
+          <div class="acct-pop-list acct-pop-scope-list">
+            <label class="acct-pop-control-row">
+              <span class="acct-pop-control-label">
+                ${uiIcon('plug', 14)}
+                <span>${formatLabelWithSub(t.actConnectors)}</span>
+              </span>
+              <span class="acct-pop-switch">
+                <input type="checkbox" id="acct-pop-act-connectors" ${isActionAllowed('connectors') ? 'checked' : ''}>
+                <span class="acct-pop-slider"></span>
+              </span>
+            </label>
+
+            <label class="acct-pop-control-row">
+              <span class="acct-pop-control-label">
+                ${uiIcon('file', 14)}
+                <span>${formatLabelWithSub(t.actFile)}</span>
+              </span>
+              <span class="acct-pop-switch">
+                <input type="checkbox" id="acct-pop-act-file" ${isActionAllowed('file_access') ? 'checked' : ''}>
+                <span class="acct-pop-slider"></span>
+              </span>
+            </label>
+
+            <label class="acct-pop-control-row">
+              <span class="acct-pop-control-label">
+                ${uiIcon('external', 14)}
+                <span>${formatLabelWithSub(t.actLinks)}</span>
+              </span>
+              <span class="acct-pop-switch">
+                <input type="checkbox" id="acct-pop-act-links" ${isActionAllowed('external_links') ? 'checked' : ''}>
+                <span class="acct-pop-slider"></span>
+              </span>
+            </label>
+
+            <label class="acct-pop-control-row">
+              <span class="acct-pop-control-label">
+                ${uiIcon('code', 14)}
+                <span>${formatLabelWithSub(t.actCode)}</span>
+              </span>
+              <span class="acct-pop-switch">
+                <input type="checkbox" id="acct-pop-act-code" ${isActionAllowed('code_execution') ? 'checked' : ''}>
+                <span class="acct-pop-slider"></span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Botões Rápidos -->
+        <div class="acct-pop-quick-actions">
+          <button class="acct-pop-btn" id="acct-pop-theme-btn">
+            ${uiIcon(currentTheme === 'light' ? 'sun' : 'moon', 13)}
+            <span>${stripLeadingIcon(currentTheme === 'light' ? t.themeBtnLight : t.themeBtnDark)}</span>
+          </button>
+          <button class="acct-pop-btn" id="acct-pop-proxy-btn">
+            ${uiIcon('globe', 13)}
+            <span>${stripLeadingIcon(t.proxyBtn)}</span>
+          </button>
+          <button class="acct-pop-btn" id="acct-pop-lang-btn">
+            ${uiIcon('globe', 13)}
+            <span>${currentLocale === 'pt-BR' ? 'PT-BR' : currentLocale === 'en' ? 'EN' : '中文'}</span>
+          </button>
         </div>
 
-        <div class="acct-pop-row">
-          <label>
-            <input type="checkbox" id="acct-pop-chk-master" ${autoState.enabled ? 'checked' : ''}>
-            <span>${t.masterSwitch}</span>
-          </label>
-        </div>
-
-        <div class="acct-pop-row">
-          <label>
-            <input type="checkbox" id="acct-pop-chk-allowall" ${autoState.autoAllowAll ? 'checked' : ''}>
-            <span>${t.allowAll}</span>
-          </label>
-        </div>
-
-        <div class="acct-pop-row">
-          <label>
-            <input type="checkbox" id="acct-pop-chk-site" ${siteAllowed ? 'checked' : ''}>
-            <span>${t.enableOnSite(hostname)}</span>
-          </label>
-        </div>
-
-        <!-- 细分行为授权 -->
-        <div style="margin-top:8px; padding-top:8px; border-top:1px dashed rgba(148,163,184,0.22); display:flex; flex-direction:column; gap:3px;">
-          <div style="font-size:11px; color:#8a909d; font-weight:600; margin-bottom:2px;">${t.actionScope}</div>
-          <label class="acct-pop-scope-item">
-            <input type="checkbox" id="acct-pop-act-connectors" ${isActionAllowed('connectors') ? 'checked' : ''}>
-            ${uiIcon('plug', 13)}
-            <span>${t.actConnectors}</span>
-          </label>
-          <label class="acct-pop-scope-item">
-            <input type="checkbox" id="acct-pop-act-file" ${isActionAllowed('file_access') ? 'checked' : ''}>
-            ${uiIcon('file', 13)}
-            <span>${t.actFile}</span>
-          </label>
-          <label class="acct-pop-scope-item">
-            <input type="checkbox" id="acct-pop-act-links" ${isActionAllowed('external_links') ? 'checked' : ''}>
-            ${uiIcon('external', 13)}
-            <span>${t.actLinks}</span>
-          </label>
-          <label class="acct-pop-scope-item">
-            <input type="checkbox" id="acct-pop-act-code" ${isActionAllowed('code_execution') ? 'checked' : ''}>
-            ${uiIcon('code', 13)}
-            <span>${t.actCode}</span>
-          </label>
-        </div>
-      </div>
-
-      <!-- 外观与快捷入口区块 -->
-      <div style="display:flex; gap:6px;">
-        <button class="acct-pop-btn" id="acct-pop-theme-btn" style="flex:1;">
-          ${uiIcon(currentTheme === 'light' ? 'sun' : 'moon', 13)}
-          <span>${stripLeadingIcon(currentTheme === 'light' ? t.themeBtnLight : t.themeBtnDark)}</span>
+        <!-- Botão Principal -->
+        <button class="acct-pop-btn primary" id="acct-pop-full-settings">
+          ${uiIcon('settings', 14)}
+          <span>${stripLeadingIcon(t.fullSettingsBtn)}</span>
         </button>
-        <button class="acct-pop-btn" id="acct-pop-proxy-btn" style="flex:1;">
-          ${uiIcon('globe', 13)}
-          <span>${stripLeadingIcon(t.proxyBtn)}</span>
-        </button>
-        <button class="acct-pop-btn" id="acct-pop-lang-btn" style="flex:1;">
-          ${uiIcon('globe', 13)}
-          <span>${currentLocale === 'pt-BR' ? 'PT-BR' : currentLocale === 'en' ? 'EN' : '中文'}</span>
-        </button>
       </div>
-
-      <!-- 打开完整设置 -->
-      <button class="acct-pop-btn primary" id="acct-pop-full-settings">
-        ${uiIcon('settings', 14)}
-        <span>${stripLeadingIcon(t.fullSettingsBtn)}</span>
-      </button>
     `;
 
     // 绑定事件
@@ -1326,7 +1600,8 @@ ipcRenderer.on('muse-export:scrape', async () => {
     };
 
     pop.querySelector('#acct-pop-chk-allowall').onchange = (e) => {
-      ipcRenderer.invoke('automation-set', { autoAllowAll: e.target.checked });
+      const checked = e.target.checked;
+      ipcRenderer.invoke('automation-set', checked && !autoState.enabled ? { autoAllowAll: true, enabled: true } : { autoAllowAll: checked });
     };
 
     pop.querySelector('#acct-pop-chk-site').onchange = (e) => {
@@ -1349,7 +1624,6 @@ ipcRenderer.on('muse-export:scrape', async () => {
     pop.querySelector('#acct-pop-theme-btn').onclick = () => {
       const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
       ipcRenderer.invoke('theme-set', nextTheme).catch(() => {});
-      pop.style.display = 'none';
     };
 
     pop.querySelector('#acct-pop-proxy-btn').onclick = () => {
@@ -1945,6 +2219,7 @@ function injectExportButton() {}
         width: 25px;
         height: 25px;
         border-radius: 50%;
+        overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1954,6 +2229,18 @@ function injectExportButton() {}
         z-index: 1;
         transition: box-shadow 0.2s ease, transform 0.2s ease;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+      .acct-dock-avatar.has-img {
+        background-color: #18181b !important;
+      }
+      .acct-dock-avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
+        border-radius: 50%;
+        display: block;
+        pointer-events: none;
       }
       .acct-dock-item:active {
         cursor: grabbing;
@@ -2573,6 +2860,7 @@ function injectExportButton() {}
         width: 38px;
         height: 38px;
         border-radius: 50%;
+        overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -2581,6 +2869,9 @@ function injectExportButton() {}
         font-size: 14px;
         flex-shrink: 0;
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      }
+      .hub-card-avatar.has-img {
+        background-color: #18181b !important;
       }
       .hub-card-info {
         flex: 1;
@@ -3336,8 +3627,7 @@ function injectExportButton() {}
 
         const avatar = document.createElement('div');
         avatar.className = 'hub-card-avatar';
-        avatar.style.backgroundColor = p.color || '#3b82f6';
-        avatar.textContent = getInitials(p.name);
+        renderProfileAvatar(avatar, p);
 
         const cardInfo = document.createElement('div');
         cardInfo.className = 'hub-card-info';
@@ -4489,6 +4779,27 @@ function injectExportButton() {}
     };
     menu.appendChild(renameItem);
 
+    // 2b. Alterar imagem do ícone do agente
+    const avatarItem = document.createElement('div');
+    avatarItem.className = 'acct-context-item';
+    avatarItem.innerHTML = `${uiIcon('globe', 14)}<span>${currentLocale === 'en' ? 'Change icon image…' : currentLocale === 'zh-CN' ? '更换头像图片…' : 'Alterar imagem do ícone…'}</span>`;
+    avatarItem.onclick = () => {
+      closeContextMenu();
+      pickCustomProfileAvatar(profile);
+    };
+    menu.appendChild(avatarItem);
+
+    if (profile.avatarDataUrl) {
+      const clearAvatarItem = document.createElement('div');
+      clearAvatarItem.className = 'acct-context-item';
+      clearAvatarItem.innerHTML = `${uiIcon('close', 14)}<span>${currentLocale === 'en' ? 'Reset icon to initials' : currentLocale === 'zh-CN' ? '恢复默认文字头像' : 'Restaurar iniciais do ícone'}</span>`;
+      clearAvatarItem.onclick = () => {
+        closeContextMenu();
+        ipcRenderer.invoke('account:set-avatar', { id: profile.id, avatarDataUrl: '', manual: true }).catch(() => {});
+      };
+      menu.appendChild(clearAvatarItem);
+    }
+
     // 2. 退出登录
     const signOutItem = document.createElement('div');
     signOutItem.className = 'acct-context-item';
@@ -4737,8 +5048,7 @@ function injectExportButton() {}
       avatar.style.width = '25px';
       avatar.style.height = '25px';
       avatar.style.borderRadius = '50%';
-      avatar.style.backgroundColor = p.color || '#3b82f6';
-      avatar.textContent = getInitials(p.name);
+      renderProfileAvatar(avatar, p);
       item.appendChild(avatar);
 
       // 左右拖拽高亮指示线
@@ -5144,10 +5454,145 @@ function injectExportButton() {}
       if (dockState.hubOpen) {
         renderAccountHub();
       }
+      scheduleAgentAvatarSync(600);
     }).catch(() => {
       applyDockPinnedOffset(dockState.pinned);
       renderDock();
     });
+  }
+
+  function renderProfileAvatar(el, profile) {
+    el.innerHTML = '';
+    el.classList.remove('has-img');
+    el.style.backgroundColor = (profile && profile.color) || '#3b82f6';
+    const src = profile && profile.avatarDataUrl;
+    if (src && /^(data:image\/|https?:\/\/)/i.test(src)) {
+      const img = document.createElement('img');
+      img.className = 'acct-dock-avatar-img';
+      img.src = src;
+      img.alt = (profile && profile.name) || 'Agent';
+      img.draggable = false;
+      img.onerror = () => {
+        el.innerHTML = '';
+        el.classList.remove('has-img');
+        el.style.backgroundColor = (profile && profile.color) || '#3b82f6';
+        el.textContent = getInitials(profile && profile.name);
+      };
+      el.classList.add('has-img');
+      el.appendChild(img);
+    } else {
+      el.textContent = getInitials(profile && profile.name);
+    }
+  }
+
+  function imageToSquareDataUrl(img, size = 96) {
+    try {
+      const nw = img.naturalWidth || img.width;
+      const nh = img.naturalHeight || img.height;
+      if (!nw || !nh) return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const side = Math.min(nw, nh);
+      const sx = Math.max(0, (nw - side) / 2);
+      const sy = Math.max(0, (nh - side) / 3);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+      return canvas.toDataURL('image/webp', 0.88);
+    } catch {
+      return null;
+    }
+  }
+
+  function pickCustomProfileAvatar(profile) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/png,image/jpeg,image/webp,image/gif';
+    input.style.display = 'none';
+    input.onchange = () => {
+      const file = input.files && input.files[0];
+      if (!file) { input.remove(); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const tmp = new Image();
+        tmp.onload = () => {
+          const dataUrl = imageToSquareDataUrl(tmp, 96) || String(reader.result || '');
+          if (dataUrl) {
+            ipcRenderer.invoke('account:set-avatar', { id: profile.id, avatarDataUrl: dataUrl, manual: true }).catch(() => {});
+          }
+          input.remove();
+        };
+        tmp.onerror = () => input.remove();
+        tmp.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    };
+    (document.body || document.documentElement).appendChild(input);
+    input.click();
+  }
+
+  let _avatarSyncTimer = null;
+  let _lastAutoAvatarSrc = '';
+  function scheduleAgentAvatarSync(delay = 1200) {
+    clearTimeout(_avatarSyncTimer);
+    _avatarSyncTimer = setTimeout(syncActiveAgentAvatar, delay);
+  }
+
+  function findAgentAvatarImg() {
+    const imgs = Array.from(document.querySelectorAll('img'));
+    let best = null;
+    let bestScore = 0;
+    for (const img of imgs) {
+      if (!img.complete || !img.naturalWidth || !img.naturalHeight) continue;
+      if (img.closest('#acct-dock, #acct-settings-pop, #acct-hub-overlay, .acct-context-menu')) continue;
+      const src = img.currentSrc || img.src || '';
+      if (!src || src.startsWith('data:image/svg+xml') || /\.svg(\?|$)/i.test(src)) continue;
+      const rect = img.getBoundingClientRect();
+      if (rect.width < 26 || rect.height < 26 || rect.width > 260 || rect.height > 260) continue;
+      const ratio = rect.width / rect.height;
+      if (ratio < 0.78 || ratio > 1.28) continue;
+
+      let score = 0;
+      const cs = window.getComputedStyle(img);
+      const parentCs = img.parentElement ? window.getComputedStyle(img.parentElement) : null;
+      const isRound = (
+        parseFloat(cs.borderTopLeftRadius) >= rect.width * 0.38 ||
+        (parentCs && parseFloat(parentCs.borderTopLeftRadius) >= rect.width * 0.38) ||
+        /rounded-full|avatar|circle/i.test(`${img.className} ${img.parentElement ? img.parentElement.className : ''}`)
+      );
+      if (isRound) score += 45;
+      else continue;
+
+      const metaText = `${img.alt || ''} ${img.title || ''} ${img.className || ''} ${src}`.toLowerCase();
+      if (/avatar|agent|bot|muse|assistant|profile|portrait|persona/.test(metaText)) score += 30;
+      if (/scontent|fbcdn|cloudfront|googleusercontent|blob:|data:image\/(png|jpeg|webp)/.test(metaText)) score += 15;
+      // Prefer prominent circular avatars (like agent profile card or sidebar header)
+      if (rect.width >= 48 && rect.width <= 180) score += 20;
+      if (rect.top >= 0 && rect.top <= window.innerHeight) score += 10;
+
+      if (score > bestScore) {
+        bestScore = score;
+        best = img;
+      }
+    }
+    return bestScore >= 55 ? best : null;
+  }
+
+  function syncActiveAgentAvatar() {
+    try {
+      const activeId = dockState.activeProfileId;
+      if (!activeId) return;
+      const profile = (dockState.profiles || []).find((p) => p.id === activeId);
+      if (!profile || (profile.avatarManual && profile.avatarDataUrl)) return;
+      const img = findAgentAvatarImg();
+      if (!img) return;
+      const rawSrc = img.currentSrc || img.src || '';
+      if (!rawSrc || rawSrc === _lastAutoAvatarSrc) return;
+      const dataUrl = imageToSquareDataUrl(img, 96) || (/^(https?:\/\/|data:image\/)/i.test(rawSrc) ? rawSrc : '');
+      if (!dataUrl || dataUrl === profile.avatarDataUrl) return;
+      _lastAutoAvatarSrc = rawSrc;
+      ipcRenderer.invoke('account:set-avatar', { id: activeId, avatarDataUrl: dataUrl, manual: false }).catch(() => {});
+    } catch {}
   }
 
   // 动态监听 DOM 变化以确保 SPA 路由切换时输入框避让生效
@@ -5156,6 +5601,7 @@ function injectExportButton() {}
       if (dockState.pinned) {
         updateComposerOffset(true);
       }
+      scheduleAgentAvatarSync(1500);
     });
     if (document.body || document.documentElement) {
       _dockDomObserver.observe(document.body || document.documentElement, { childList: true, subtree: true });

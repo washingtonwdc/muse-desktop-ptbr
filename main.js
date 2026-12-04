@@ -2431,6 +2431,36 @@ ipcMain.handle('account:rename', (e, { id, name }) => {
   return { ok: false, error: 'Account not found' };
 });
 
+ipcMain.handle('account:set-avatar', (e, { id, avatarDataUrl, manual }) => {
+  if (denyUntrusted(e)) return { ok: false, error: 'untrusted sender' };
+  const p = state.profiles.find((item) => item.id === id);
+  if (!p) return { ok: false, error: 'Account not found' };
+  if (!manual && p.avatarManual && p.avatarDataUrl) {
+    return { ok: true, skipped: true };
+  }
+  if (typeof avatarDataUrl === 'string' && avatarDataUrl.trim()) {
+    const clean = avatarDataUrl.trim();
+    if (!/^(data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,|https?:\/\/)/i.test(clean)) {
+      return { ok: false, error: 'Invalid avatar URL' };
+    }
+    if (clean.length > 260000) {
+      return { ok: false, error: 'Avatar too large' };
+    }
+    if (p.avatarDataUrl === clean && (!manual || p.avatarManual)) {
+      return { ok: true, unchanged: true };
+    }
+    p.avatarDataUrl = clean;
+    if (manual) p.avatarManual = true;
+  } else {
+    delete p.avatarDataUrl;
+    delete p.avatarManual;
+  }
+  p.updatedAt = Date.now();
+  saveState();
+  broadcastAccountChange();
+  return { ok: true, profile: p };
+});
+
 ipcMain.handle('account:reorder', (e, { orderedIds }) => {
   if (denyUntrusted(e)) return { ok: false, error: 'untrusted sender' };
   if (!Array.isArray(orderedIds)) return { ok: false, error: 'orderedIds must be an array' };
