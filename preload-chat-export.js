@@ -1197,9 +1197,9 @@ function injectThemeStyles() {
       box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06) !important;
     }
     [data-ui-theme="light"] #acct-dock {
-      background: rgba(255, 255, 255, 0.94) !important;
-      border-color: rgba(15, 23, 42, 0.1) !important;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+      background: rgba(255, 255, 255, 0.92) !important;
+      border-color: rgba(15, 23, 42, 0.08) !important;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
     }
     [data-ui-theme="light"] .acct-dock-collapse-btn {
       color: #64748b !important;
@@ -1241,15 +1241,15 @@ function injectThemeStyles() {
       height: 0 !important;
     }
     [data-ui-theme="light"] .acct-dock-hub-btn {
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(168, 85, 247, 0.12)) !important;
-      border-color: rgba(129, 140, 248, 0.42) !important;
-      color: #4f46e5 !important;
-      box-shadow: 0 2px 6px rgba(99, 102, 241, 0.12) !important;
+      background: rgba(15, 23, 42, 0.04) !important;
+      border-color: rgba(15, 23, 42, 0.12) !important;
+      color: #334155 !important;
+      box-shadow: none !important;
     }
     [data-ui-theme="light"] .acct-dock-hub-btn:hover {
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(168, 85, 247, 0.22)) !important;
-      color: #4338ca !important;
-      border-color: #6366f1 !important;
+      background: rgba(15, 23, 42, 0.09) !important;
+      color: #0f172a !important;
+      border-color: rgba(15, 23, 42, 0.2) !important;
     }
     [data-ui-theme="light"] .acct-dock-divider {
       background: rgba(15, 23, 42, 0.1) !important;
@@ -2661,13 +2661,13 @@ function injectExportButton() {}
         display: flex;
         flex-direction: row;
         align-items: center;
-        background: rgba(18, 18, 22, 0.92);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 28px;
-        padding: 4px 12px;
-        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.05);
+        background: rgba(20, 20, 24, 0.88);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        padding: 3px 10px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.2);
         user-select: none;
         transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -3004,26 +3004,24 @@ function injectExportButton() {}
       }
       .acct-dock-hub-btn {
         position: relative;
-        width: 30px;
-        height: 30px;
-        border-radius: 9px;
-        background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(168, 85, 247, 0.3));
-        border: 1px solid rgba(168, 85, 247, 0.48);
-        color: #e0e7ff;
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: rgba(255, 255, 255, 0.78);
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
         flex-shrink: 0;
-        box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
       }
       .acct-dock-hub-btn:hover {
-        background: linear-gradient(135deg, rgba(99, 102, 241, 0.55), rgba(168, 85, 247, 0.55));
+        background: rgba(255, 255, 255, 0.14);
         color: #ffffff;
-        border-color: rgba(192, 132, 252, 0.85);
-        transform: scale(1.1);
-        box-shadow: 0 4px 16px rgba(168, 85, 247, 0.42);
+        border-color: rgba(255, 255, 255, 0.26);
+        transform: scale(1.05);
       }
       .acct-dock-hub-btn:active {
         transform: scale(0.96);
@@ -7296,24 +7294,22 @@ function injectExportButton() {}
     style.id = 'muse-local-agent-styles';
     style.textContent = `
       .muse-agent-card {
-        margin: 8px 0 12px;
-        padding: 10px 12px;
-        border-radius: 12px;
-        background: rgba(15, 23, 42, 0.94);
-        border: 1px solid rgba(59, 130, 246, 0.38);
-        color: #f8fafc;
+        margin: 6px 0 8px;
+        padding: 6px 10px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #e2e8f0;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        font-size: 12.5px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+        font-size: 12px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
       }
       [data-ui-theme="light"] .muse-agent-card {
         background: #f8fafc;
-        color: #0f172a;
-        border-color: rgba(37, 99, 235, 0.3);
-        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+        color: #334155;
+        border-color: rgba(15, 23, 42, 0.09);
       }
       .muse-agent-card-head {
         display: flex;
@@ -7325,28 +7321,28 @@ function injectExportButton() {}
       .muse-agent-card-meta {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         min-width: 0;
         flex: 1;
       }
       .muse-agent-tool-pill {
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: rgba(37, 99, 235, 0.22);
-        color: #60a5fa;
-        font-size: 11px;
-        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #94a3b8;
+        font-size: 10.5px;
+        font-weight: 600;
         font-family: Consolas, monospace;
         flex-shrink: 0;
       }
       [data-ui-theme="light"] .muse-agent-tool-pill {
-        background: #dbeafe;
-        color: #1d4ed8;
+        background: rgba(15, 23, 42, 0.06);
+        color: #475569;
       }
       .muse-agent-summary {
         font-family: Consolas, monospace;
-        font-size: 11.5px;
-        opacity: 0.88;
+        font-size: 11px;
+        opacity: 0.72;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -7354,93 +7350,115 @@ function injectExportButton() {}
       .muse-agent-actions {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         flex-shrink: 0;
       }
       .muse-agent-btn {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 5px 10px;
-        border-radius: 8px;
-        border: 1px solid rgba(148, 163, 184, 0.3);
-        background: rgba(30, 41, 59, 0.9);
-        color: #f8fafc;
-        font-size: 11.5px;
+        gap: 4px;
+        padding: 4px 9px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: transparent;
+        color: #e2e8f0;
+        font-size: 11px;
         font-weight: 600;
         cursor: pointer;
-        transition: background-color 0.15s ease, transform 0.1s ease;
+        transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
       }
       .muse-agent-btn:hover:not(:disabled) {
-        background: rgba(51, 65, 85, 0.95);
+        background: rgba(255, 255, 255, 0.09);
       }
       .muse-agent-btn:disabled {
-        opacity: 0.55;
+        opacity: 0.5;
         cursor: not-allowed;
       }
       .muse-agent-btn.primary {
-        background: #2563eb;
-        border-color: #2563eb;
-        color: #ffffff;
+        background: #f8fafc;
+        border-color: #f8fafc;
+        color: #0f172a;
       }
       .muse-agent-btn.primary:hover:not(:disabled) {
-        background: #1d4ed8;
+        background: #e2e8f0;
       }
-      [data-ui-theme="light"] .muse-agent-btn:not(.primary) {
+      [data-ui-theme="light"] .muse-agent-btn {
         background: #ffffff;
+        color: #334155;
+        border-color: rgba(15, 23, 42, 0.12);
+      }
+      [data-ui-theme="light"] .muse-agent-btn:hover:not(:disabled) {
+        background: #f1f5f9;
         color: #0f172a;
-        border-color: #cbd5e1;
+      }
+      [data-ui-theme="light"] .muse-agent-btn.primary {
+        background: #111827;
+        border-color: #111827;
+        color: #ffffff;
+      }
+      [data-ui-theme="light"] .muse-agent-btn.primary:hover:not(:disabled) {
+        background: #1f2937;
       }
       .muse-agent-status {
-        font-size: 11px;
-        font-weight: 700;
+        font-size: 10.5px;
+        font-weight: 600;
       }
-      .muse-agent-status.ok { color: #34d399; }
-      .muse-agent-status.err { color: #f87171; }
+      .muse-agent-status.ok { color: #16a34a; }
+      .muse-agent-status.err { color: #dc2626; }
       .muse-agent-output {
         margin: 0;
-        padding: 8px 10px;
-        border-radius: 8px;
-        background: rgba(2, 6, 23, 0.72);
-        color: #e2e8f0;
+        padding: 7px 9px;
+        border-radius: 7px;
+        background: rgba(0, 0, 0, 0.32);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        color: #cbd5e1;
         font-family: Consolas, monospace;
-        font-size: 11.5px;
+        font-size: 11px;
         line-height: 1.45;
-        max-height: 220px;
+        max-height: 165px;
         overflow: auto;
         white-space: pre-wrap;
         word-break: break-word;
       }
       [data-ui-theme="light"] .muse-agent-output {
-        background: #0f172a;
-        color: #e2e8f0;
+        background: #f1f5f9;
+        border-color: rgba(15, 23, 42, 0.08);
+        color: #1e293b;
       }
       #muse-agent-loop-bar {
         position: fixed;
-        top: 14px;
-        right: 16px;
+        top: 12px;
+        right: 14px;
         z-index: 2147483645;
         display: none;
         align-items: center;
-        gap: 10px;
-        padding: 7px 12px;
+        gap: 8px;
+        padding: 5px 10px;
         border-radius: 999px;
-        background: rgba(15, 23, 42, 0.95);
-        border: 1px solid rgba(59, 130, 246, 0.45);
+        background: rgba(20, 20, 24, 0.9);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
         color: #f8fafc;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 600;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+      }
+      [data-ui-theme="light"] #muse-agent-loop-bar {
+        background: rgba(255, 255, 255, 0.94);
+        border-color: rgba(15, 23, 42, 0.1);
+        color: #0f172a;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
       }
       .muse-agent-stop-btn {
-        padding: 4px 10px;
+        padding: 3px 9px;
         border-radius: 999px;
         border: none;
         background: #ef4444;
         color: #ffffff;
-        font-size: 11px;
-        font-weight: 700;
+        font-size: 10.5px;
+        font-weight: 600;
         cursor: pointer;
       }
       .muse-agent-stop-btn:hover {
