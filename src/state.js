@@ -12,6 +12,7 @@ const { app } = require('electron');
 const { defaultFeishuConfig, formatDateTime } = require('../feishu-sync');
 const { DEFAULT_CONTROLLER_PORT, DEFAULT_BASE_PROXY_PORT } = require('../mihomo-manager');
 const { defaultExitMonitor, sanitizeExitMonitor } = require('./exit-monitor');
+const { defaultLocalAgentConfig, sanitizeLocalAgentConfig } = require('./local-agent');
 
 // 账号 id / 订阅源 id 会拼进会话分区名与磁盘路径 (Partitions/muse-<id>、sources/<id>.yaml),
 // 只允许安全字符, 防止带 ..\ 的 id 越界读写或删除 (2026-11-22 审查 H2)
@@ -169,6 +170,7 @@ function defaultState() {
     },
     lock: defaultLock(),
     exitMonitor: defaultExitMonitor(), // 定期出口检测 (2026-11-22)
+    localAgent: defaultLocalAgentConfig(),
   };
 }
 const statePath = () => path.join(app.getPath('userData'), 'app-state.json');
@@ -228,6 +230,7 @@ function sanitizeAndMergeState(raw) {
   }
   merged.windowByProfile = wbp;
   merged.exitMonitor = sanitizeExitMonitor(raw.exitMonitor, SAFE_ID_RE);
+  merged.localAgent = sanitizeLocalAgentConfig(raw.localAgent);
   // 兼容历史老数据：若未显式指定 custom/direct，统一重置为 system 自适应模式
   if (merged.proxy.mode !== 'custom' && merged.proxy.mode !== 'direct') {
     merged.proxy.mode = 'system';

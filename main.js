@@ -41,6 +41,13 @@ const { isPortableWindowsBuild, createUpdater } = require('./src/updater');
 const { markSharedExits, buildExitGroups, planIsolation } = require('./src/exit-isolation');
 const { checkSessionExit, probeNodeExits, mapLimit } = require('./src/exit-probe');
 const { createExitMonitor } = require('./src/exit-monitor');
+const {
+  defaultLocalAgentConfig,
+  sanitizeLocalAgentConfig,
+  executeAgentAction,
+  getExecutionLog,
+  clearExecutionLog,
+} = require('./src/local-agent');
 // 链接与导航判断规则 (纯函数, 无应用状态)。preload 在 sandbox 下无法 require 本地模块, 那边仍是一份拷贝,
 // 两边一致性由 npm run check:links 校验 (2026-11-22 main.js 拆分 第 1 步)
 const {
@@ -2411,6 +2418,49 @@ ipcMain.handle('window:toggle-fullscreen', (e, forceVal) => {
   } catch (err) {
     return { ok: false, error: (err && err.message) || 'Fullscreen error' };
   }
+});
+
+function broadcastLocalAgentChange() {
+  const cfg = sanitizeLocalAgentConfig(state.localAgent);
+  for (const win of profileWindows.values()) {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('local-agent:changed', cfg);
+    }
+  }
+  if (quickWindow && !quickWindow.isDestroyed()) {
+    quickWindow.webContents.send('local-agent:changed', cfg);
+  }
+}
+
+ipcMain.handle('local-agent:get-config', (e) => {
+  if (denyUntrusted(e)) return undefined;
+  return sanitizeLocalAgentConfig(state.localAgent);
+});
+
+ipcMain.handle('local-agent:set-config', (e, patch) => {
+  if (denyUntrusted(e)) return { ok: false, error: 'untrusted sender' };
+  const merged = { ...(state.localAgent || defaultLocalAgentConfig()), ...(patch && typeof patch === 'object' ? patch : {}) };
+  state.localAgent = sanitizeLocalAgentConfig(merged);
+  saveState();
+  broadcastLocalAgentChange();
+  return { ok: true, config: state.localAgent };
+});
+
+ipcMain.handle('local-agent:execute', async (e, action) => {
+  if (denyUntrusted(e)) return { ok: false, error: 'untrusted sender' };
+  if (isScreenLocked) return { ok: false, error: 'Screen is locked' };
+  return executeAgentAction(action, state.localAgent);
+});
+
+ipcMain.handle('local-agent:get-log', (e) => {
+  if (denyUntrusted(e)) return [];
+  return getExecutionLog();
+});
+
+ipcMain.handle('local-agent:clear-log', (e) => {
+  if (denyUntrusted(e)) return { ok: false, error: 'untrusted sender' };
+  clearExecutionLog();
+  return { ok: true };
 });
 
 ipcMain.handle('account:switch', (e, { id }) => {

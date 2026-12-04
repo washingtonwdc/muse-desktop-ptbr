@@ -61,6 +61,18 @@ try {
   const mergedBadFree = sanitizeAndMergeState({ ui: { dockPosition: 'free', dockFreePos: { x: 'bad', y: 10 } } });
   assert.strictEqual(mergedBadFree.ui.dockPosition, 'bottom');
   assert.strictEqual(mergedBadFree.ui.dockFreePos, null);
+  assert.strictEqual(merged.localAgent.enabled, false);
+  assert.strictEqual(merged.localAgent.autoExecute, false);
+
+  const { isDestructiveCommand, executeAgentAction } = require('../src/local-agent');
+  assert.strictEqual(isDestructiveCommand('format C: /fs:ntfs'), true);
+  assert.strictEqual(isDestructiveCommand('diskpart'), true);
+  assert.strictEqual(isDestructiveCommand('Remove-Item -Recurse -Force C:\\'), true);
+  assert.strictEqual(isDestructiveCommand('Get-Date'), false);
+  // Disabled local agent refuses execution
+  executeAgentAction({ tool: 'list_dir', path: root }, { enabled: false }).then((res) => {
+    assert.strictEqual(res.ok, false);
+  });
 } finally {
   Module._load = origLoad;
 }

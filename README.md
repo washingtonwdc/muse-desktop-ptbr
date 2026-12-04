@@ -51,6 +51,7 @@ Acesse a página [**GitHub Releases**](https://github.com/washingtonwdc/muse-des
 - Novo ícone **MUSE DESKTOP** em squircle de alta definição (`16×16` a `1024×1024`, `.ico` multi-resolução e ícone de bandeja).
 - **Tela Cheia nativa (`F11` / `Alt+Enter`):** suporte completo a modo tela cheia (na janela, no botão rápido do widget, na Central de Controle, no menu da bandeja e em conteúdo HTML5), preservando o tamanho/posição normal da janela ao sair.
 - **Dock / Widget Móvel e Ancorável:** arraste o widget de contas para **qualquer lugar livre da tela** pela alça de arraste (ou dê duplo clique para centralizar embaixo), ou escolha o lado de encaixe (**Embaixo**, **Em cima**, **Esquerda**, **Direita** ou **Livre**) pela Central de Controle ou clicando com o botão direito na barra.
+- **Modo Agente Local (Opcional / Desligado por Padrão):** ponte local segura no Control Center (`#acct-settings-pop`) permitindo ao Muse propor e executar tarefas no Windows (`run_powershell`, `read_file`, `write_file`, `list_dir`, `open_app`) em **modo assistido** (botão *Executar no Windows* por comando) ou **loop autônomo** com limite de passos, botão *Parar Loop* e trava contra comandos destrutivos.
 - Renderização DOM segura no preload (substituição de sinks `innerHTML` no popover/dock/toasts/hub por `createElement`, `textContent` e `DOMParser` para SVGs, compatível com políticas estritas de *Trusted Types*).
 - Sanitização de avatares também na carga de estado (`src/state.js`) e na importação de backups.
 

@@ -299,6 +299,22 @@ const I18N_RENDERER = {
     fullscreenBtn: 'Tela Cheia',
     exitFullscreenBtn: 'Sair Tela Cheia',
     fullscreenTooltip: 'Alternar Tela Cheia (F11 / Alt+Enter)',
+    localAgentTitle: 'Agente Local (Sistema Windows)',
+    localAgentEnable: 'Ativar Acesso Local (Shell / Arquivos)',
+    localAgentAutoLoop: 'Loop Autônomo (Auto-Executar)',
+    localAgentPromptBtn: 'Inserir Prompt do Agente no Chat',
+    localAgentPromptInjected: 'Prompt do Agente inserido no chat (e copiado)! Envie para ativar.',
+    localAgentPromptCopied: 'Prompt do Agente copiado! Cole e envie no chat para ativar.',
+    localAgentRunBtn: 'Executar no Windows',
+    localAgentRunning: 'Executando…',
+    localAgentDone: 'Concluído',
+    localAgentError: 'Erro',
+    localAgentBlocked: 'Bloqueado',
+    localAgentSendResult: 'Enviar resultado ao chat',
+    localAgentStopLoop: 'Parar Loop',
+    localAgentLoopBadge: (step, max) => `Agente Local · Passo ${step}/${max}`,
+    localAgentLoopStopped: 'Loop autônomo interrompido pelo usuário.',
+    localAgentLoopLimit: (max) => `Limite de ${max} passos automáticos atingido.`,
   },
   en: {
     expandDock: 'Expand accounts dock',
@@ -430,6 +446,22 @@ const I18N_RENDERER = {
     fullscreenBtn: 'Fullscreen',
     exitFullscreenBtn: 'Exit Fullscreen',
     fullscreenTooltip: 'Toggle Fullscreen (F11 / Alt+Enter)',
+    localAgentTitle: 'Local Agent (System Access)',
+    localAgentEnable: 'Enable Local Access (Shell / Files)',
+    localAgentAutoLoop: 'Autonomous Loop (Auto-Execute)',
+    localAgentPromptBtn: 'Insert Agent Prompt in Chat',
+    localAgentPromptInjected: 'Agent prompt inserted into chat (and copied)! Send to activate.',
+    localAgentPromptCopied: 'Agent prompt copied! Paste and send in chat to activate.',
+    localAgentRunBtn: 'Run Locally',
+    localAgentRunning: 'Running…',
+    localAgentDone: 'Done',
+    localAgentError: 'Error',
+    localAgentBlocked: 'Blocked',
+    localAgentSendResult: 'Send result to chat',
+    localAgentStopLoop: 'Stop Loop',
+    localAgentLoopBadge: (step, max) => `Local Agent · Step ${step}/${max}`,
+    localAgentLoopStopped: 'Autonomous loop stopped by user.',
+    localAgentLoopLimit: (max) => `Reached max auto-step limit (${max}).`,
   },
   'zh-CN': {
     expandDock: '展开多账号栏',
@@ -561,6 +593,22 @@ const I18N_RENDERER = {
     fullscreenBtn: '全屏模式',
     exitFullscreenBtn: '退出全屏',
     fullscreenTooltip: '切换全屏模式 (F11 / Alt+Enter)',
+    localAgentTitle: '本地代理 (系统执行权限)',
+    localAgentEnable: '启用本地访问 (命令行 / 文件)',
+    localAgentAutoLoop: '自动循环执行 (Autonomous)',
+    localAgentPromptBtn: '向聊天注入代理提示词',
+    localAgentPromptInjected: '已注入代理提示词到输入框（并已复制），发送即可启用。',
+    localAgentPromptCopied: '已复制代理提示词，请粘贴到聊天中发送。',
+    localAgentRunBtn: '本地执行',
+    localAgentRunning: '执行中…',
+    localAgentDone: '已完成',
+    localAgentError: '错误',
+    localAgentBlocked: '已拦截',
+    localAgentSendResult: '将结果发送回聊天',
+    localAgentStopLoop: '停止循环',
+    localAgentLoopBadge: (step, max) => `本地代理 · 第 ${step}/${max} 步`,
+    localAgentLoopStopped: '已手动停止自动循环。',
+    localAgentLoopLimit: (max) => `已达到单次自动执行上限 (${max} 步)。`,
   },
 };
 
@@ -584,6 +632,34 @@ function applyLocale(locale) {
 let isWindowFullscreen = false;
 let getDockPositionFn = () => 'bottom';
 let setDockPositionFn = null;
+let localAgentState = {
+  enabled: false,
+  autoExecute: false,
+  maxAutoSteps: 10,
+  workingDir: '',
+  allowShell: true,
+  allowFileWrite: true,
+};
+let injectLocalAgentPromptFn = null;
+let onLocalAgentStateChangeFn = null;
+
+ipcRenderer.invoke('local-agent:get-config').then((cfg) => {
+  if (cfg && typeof cfg === 'object') {
+    localAgentState = { ...localAgentState, ...cfg };
+    if (typeof onLocalAgentStateChangeFn === 'function') onLocalAgentStateChangeFn(localAgentState);
+  }
+}).catch(() => {});
+
+ipcRenderer.on('local-agent:changed', (_e, cfg) => {
+  if (cfg && typeof cfg === 'object') {
+    localAgentState = { ...localAgentState, ...cfg };
+    if (typeof onLocalAgentStateChangeFn === 'function') onLocalAgentStateChangeFn(localAgentState);
+    const pop = document.getElementById('acct-settings-pop');
+    if (pop && pop.style.display === 'flex' && typeof window.__museRenderSettingsPopoverContent === 'function') {
+      window.__museRenderSettingsPopoverContent();
+    }
+  }
+});
 
 function syncFullscreenButtonsUI() {
   const t = getT();
@@ -2001,6 +2077,50 @@ ipcRenderer.on('muse-export:scrape', async () => {
       posPills
     );
 
+    const agentRows = [
+      makePopoverSwitchRow({
+        id: 'acct-pop-agent-enabled',
+        checked: !!localAgentState.enabled,
+        labelText: t.localAgentEnable,
+        iconName: 'code',
+        onChange: (checked) => {
+          ipcRenderer.invoke('local-agent:set-config', { enabled: checked }).catch(() => {});
+        },
+      }),
+    ];
+    if (localAgentState.enabled) {
+      agentRows.push(
+        makePopoverSwitchRow({
+          id: 'acct-pop-agent-auto',
+          checked: !!localAgentState.autoExecute,
+          labelText: t.localAgentAutoLoop,
+          iconName: 'zap',
+          onChange: (checked) => {
+            ipcRenderer.invoke('local-agent:set-config', { autoExecute: checked }).catch(() => {});
+          },
+        })
+      );
+    }
+    const agentPromptBtn = domEl('button', {
+      className: 'acct-pop-btn',
+      id: 'acct-pop-agent-prompt-btn',
+      type: 'button',
+    },
+      createSvgElement('copy', 13),
+      domEl('span', { text: t.localAgentPromptBtn })
+    );
+    agentPromptBtn.onclick = () => {
+      if (typeof injectLocalAgentPromptFn === 'function') {
+        injectLocalAgentPromptFn();
+      }
+      pop.style.display = 'none';
+    };
+    const agentCard = domEl('section', { className: 'acct-pop-card acct-pop-pos-group' },
+      domEl('div', { className: 'acct-pop-section-label', text: t.localAgentTitle, attrs: { style: 'margin-bottom: 2px;' } }),
+      domEl('div', { className: 'acct-pop-list' }, ...agentRows),
+      agentPromptBtn
+    );
+
     const fullBtn = domEl('button', { className: 'acct-pop-btn primary', id: 'acct-pop-full-settings', type: 'button' },
       createSvgElement('settings', 14),
       domEl('span', { text: stripLeadingIcon(t.fullSettingsBtn) })
@@ -2010,7 +2130,7 @@ ipcRenderer.on('muse-export:scrape', async () => {
       pop.style.display = 'none';
     };
 
-    const bodyEl = domEl('div', { className: 'acct-pop-body' }, autoCard, posCard, quickActions, fullBtn);
+    const bodyEl = domEl('div', { className: 'acct-pop-body' }, autoCard, agentCard, posCard, quickActions, fullBtn);
     pop.replaceChildren(headerEl, bodyEl);
   }
 
@@ -7138,5 +7258,526 @@ function injectExportButton() {}
     showDownloadToast(data);
   });
 })();
+
+// ---- Local Agent Bridge (Assisted & Autonomous System Execution) -----------
+(function initLocalAgentBridge() {
+  if (window.top !== window) return;
+  if (window.__museLocalAgentInjected) return;
+  window.__museLocalAgentInjected = true;
+
+  const SUPPORTED_TOOLS = new Set([
+    'run_powershell',
+    'run_command',
+    'shell',
+    'read_file',
+    'write_file',
+    'list_dir',
+    'open_app',
+  ]);
+
+  const AGENT_PROTOCOL_PROMPT = [
+    '[MUSE-AGENT-PROTOCOL]',
+    'Você agora tem acesso ao sistema local Windows através da ponte Muse Desktop.',
+    'Sempre que precisar executar um comando, ler/criar arquivos, listar pastas ou abrir um programa, responda com UM bloco de código marcado como muse-agent contendo JSON válido:',
+    '```muse-agent',
+    '{"tool":"run_powershell","command":"<comando>"}',
+    '```',
+    'Ferramentas disponíveis:',
+    '- {"tool":"run_powershell","command":"...","cwd":"opcional"}',
+    '- {"tool":"read_file","path":"..."}',
+    '- {"tool":"write_file","path":"...","content":"...","append":false}',
+    '- {"tool":"list_dir","path":"..."}',
+    '- {"tool":"open_app","target":"..."}',
+    'Após emitir um bloco muse-agent, aguarde a mensagem [MUSE-AGENT-RESULT] antes de continuar. Confirme que entendeu.',
+  ].join('\n');
+
+  const blockStateMap = new WeakMap();
+  const autoExecutedHashes = new Set();
+  let autoLoopSteps = 0;
+  let autoLoopStopped = false;
+  let scanTimer = null;
+  let loopBarEl = null;
+
+  function injectAgentStyles() {
+    if (document.getElementById('muse-local-agent-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'muse-local-agent-styles';
+    style.textContent = `
+      .muse-agent-card {
+        margin: 8px 0 12px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.94);
+        border: 1px solid rgba(59, 130, 246, 0.38);
+        color: #f8fafc;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 12.5px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      [data-ui-theme="light"] .muse-agent-card {
+        background: #f8fafc;
+        color: #0f172a;
+        border-color: rgba(37, 99, 235, 0.3);
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+      }
+      .muse-agent-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .muse-agent-card-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+      .muse-agent-tool-pill {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(37, 99, 235, 0.22);
+        color: #60a5fa;
+        font-size: 11px;
+        font-weight: 700;
+        font-family: Consolas, monospace;
+        flex-shrink: 0;
+      }
+      [data-ui-theme="light"] .muse-agent-tool-pill {
+        background: #dbeafe;
+        color: #1d4ed8;
+      }
+      .muse-agent-summary {
+        font-family: Consolas, monospace;
+        font-size: 11.5px;
+        opacity: 0.88;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .muse-agent-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .muse-agent-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        background: rgba(30, 41, 59, 0.9);
+        color: #f8fafc;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, transform 0.1s ease;
+      }
+      .muse-agent-btn:hover:not(:disabled) {
+        background: rgba(51, 65, 85, 0.95);
+      }
+      .muse-agent-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .muse-agent-btn.primary {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+      }
+      .muse-agent-btn.primary:hover:not(:disabled) {
+        background: #1d4ed8;
+      }
+      [data-ui-theme="light"] .muse-agent-btn:not(.primary) {
+        background: #ffffff;
+        color: #0f172a;
+        border-color: #cbd5e1;
+      }
+      .muse-agent-status {
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .muse-agent-status.ok { color: #34d399; }
+      .muse-agent-status.err { color: #f87171; }
+      .muse-agent-output {
+        margin: 0;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: rgba(2, 6, 23, 0.72);
+        color: #e2e8f0;
+        font-family: Consolas, monospace;
+        font-size: 11.5px;
+        line-height: 1.45;
+        max-height: 220px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      [data-ui-theme="light"] .muse-agent-output {
+        background: #0f172a;
+        color: #e2e8f0;
+      }
+      #muse-agent-loop-bar {
+        position: fixed;
+        top: 14px;
+        right: 16px;
+        z-index: 2147483645;
+        display: none;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.95);
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        color: #f8fafc;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      }
+      .muse-agent-stop-btn {
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: none;
+        background: #ef4444;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .muse-agent-stop-btn:hover {
+        background: #dc2626;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function ensureLoopBar() {
+    if (loopBarEl && loopBarEl.isConnected) return loopBarEl;
+    const parent = document.body || document.documentElement;
+    if (!parent) return null;
+    const t = getT();
+    loopBarEl = domEl('div', { id: 'muse-agent-loop-bar' },
+      createSvgElement('zap', 13),
+      domEl('span', { id: 'muse-agent-loop-label', text: t.localAgentLoopBadge(autoLoopSteps, localAgentState.maxAutoSteps) }),
+      domEl('button', { type: 'button', className: 'muse-agent-stop-btn', id: 'muse-agent-stop-btn', text: t.localAgentStopLoop })
+    );
+    loopBarEl.querySelector('#muse-agent-stop-btn').onclick = () => {
+      autoLoopStopped = true;
+      updateLoopBar(false);
+      ipcRenderer.invoke('local-agent:set-config', { autoExecute: false }).catch(() => {});
+      showMuseToast(getT().localAgentLoopStopped, { id: 'acct-toast', icon: 'alert' });
+    };
+    parent.appendChild(loopBarEl);
+    return loopBarEl;
+  }
+
+  function updateLoopBar(visible) {
+    const bar = ensureLoopBar();
+    if (!bar) return;
+    const t = getT();
+    const lbl = bar.querySelector('#muse-agent-loop-label');
+    if (lbl) lbl.textContent = t.localAgentLoopBadge(autoLoopSteps, localAgentState.maxAutoSteps);
+    bar.style.display = visible ? 'inline-flex' : 'none';
+  }
+
+  function findChatInput() {
+    const selectors = [
+      'textarea:not([readonly]):not([disabled])',
+      'div[role="textbox"][contenteditable="true"]',
+      '[contenteditable="true"]',
+    ];
+    for (const sel of selectors) {
+      const list = Array.from(document.querySelectorAll(sel));
+      const match = list.find((el) => {
+        if (el.closest('#acct-dock, #acct-settings-pop, #acct-hub-overlay, .acct-modal-overlay')) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 80 && r.height > 18;
+      });
+      if (match) return match;
+    }
+    return null;
+  }
+
+  function setChatInputValue(inputEl, text) {
+    if (!inputEl) return false;
+    try {
+      inputEl.focus();
+      if (inputEl.tagName === 'TEXTAREA' || inputEl.tagName === 'INPUT') {
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
+        if (setter) setter.call(inputEl, text);
+        else inputEl.value = text;
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+        inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      }
+      if (inputEl.isContentEditable) {
+        inputEl.textContent = text;
+        inputEl.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function submitChatInput(inputEl) {
+    if (!inputEl) return false;
+    const form = inputEl.closest('form');
+    const sendBtn = (form && form.querySelector('button[type="submit"]:not([disabled])')) ||
+      Array.from(document.querySelectorAll('button:not([disabled])')).find((b) => {
+        if (b.closest('#acct-dock, #acct-settings-pop, #acct-hub-overlay, .muse-agent-card')) return false;
+        const lbl = `${b.getAttribute('aria-label') || ''} ${b.title || ''} ${b.textContent || ''}`.toLowerCase();
+        return /\b(send|enviar|submit)\b|发送/.test(lbl);
+      });
+    if (sendBtn) {
+      sendBtn.click();
+      return true;
+    }
+    inputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+    return true;
+  }
+
+  function sendMessageToChat(text, autoSubmit = true) {
+    const input = findChatInput();
+    if (!input) return false;
+    const setOk = setChatInputValue(input, text);
+    if (!setOk) return false;
+    if (autoSubmit) {
+      setTimeout(() => submitChatInput(input), 120);
+    }
+    return true;
+  }
+
+  function injectLocalAgentPrompt() {
+    const t = getT();
+    try { navigator.clipboard?.writeText(AGENT_PROTOCOL_PROMPT).catch(() => {}); } catch {}
+    const input = findChatInput();
+    if (input && setChatInputValue(input, AGENT_PROTOCOL_PROMPT)) {
+      showMuseToast(t.localAgentPromptInjected, { id: 'acct-toast', icon: 'zap' });
+    } else {
+      showMuseToast(t.localAgentPromptCopied, { id: 'acct-toast', icon: 'copy' });
+    }
+  }
+  injectLocalAgentPromptFn = injectLocalAgentPrompt;
+
+  function parseAgentBlock(preEl) {
+    if (!preEl || preEl.closest('.muse-agent-card, #acct-settings-pop, #acct-dock, #acct-hub-overlay')) return null;
+    const codeEl = preEl.querySelector('code') || preEl;
+    const raw = (codeEl.textContent || '').trim();
+    if (!raw || raw.length > 25000) return null;
+    if (raw.includes('[MUSE-AGENT-PROTOCOL]') || raw.includes('<comando>')) return null;
+
+    const cls = `${preEl.className || ''} ${codeEl.className || ''}`.toLowerCase();
+    const isMarked = cls.includes('muse-agent') || /^muse-agent\s*\n/i.test(raw);
+    const cleaned = raw.replace(/^muse-agent\s*\n/i, '').trim();
+    if (!cleaned.startsWith('{') || !cleaned.endsWith('}')) return null;
+
+    let parsed;
+    try {
+      parsed = JSON.parse(cleaned);
+    } catch {
+      return null;
+    }
+    if (!parsed || typeof parsed !== 'object') return null;
+    const tool = String(parsed.tool || parsed.action || '').trim().toLowerCase();
+    if (!SUPPORTED_TOOLS.has(tool)) return null;
+    if (!isMarked && !parsed.tool) return null;
+    return { action: parsed, tool, rawJson: cleaned };
+  }
+
+  function formatActionSummary(action, tool) {
+    if (tool === 'run_powershell' || tool === 'run_command' || tool === 'shell') {
+      return String(action.command || action.cmd || '').slice(0, 120);
+    }
+    if (tool === 'read_file' || tool === 'write_file' || tool === 'list_dir') {
+      return String(action.path || '.').slice(0, 120);
+    }
+    if (tool === 'open_app') {
+      return String(action.target || action.path || '').slice(0, 120);
+    }
+    return tool;
+  }
+
+  function formatResultForChat(tool, res) {
+    const payload = {
+      tool,
+      ok: !!res.ok,
+      exitCode: res.exitCode,
+      error: res.error,
+      stdout: res.stdout,
+      stderr: res.stderr,
+      path: res.path,
+      content: res.content,
+      items: res.items,
+      bytes: res.bytes,
+      blocked: res.blocked,
+    };
+    const clean = {};
+    for (const [k, v] of Object.entries(payload)) {
+      if (v !== undefined && v !== '') clean[k] = v;
+    }
+    return `[MUSE-AGENT-RESULT]\n\`\`\`json\n${JSON.stringify(clean, null, 2)}\n\`\`\``;
+  }
+
+  function renderCardForPre(preEl, parsed) {
+    injectAgentStyles();
+    const t = getT();
+    let rec = blockStateMap.get(preEl);
+    if (rec && rec.rawJson === parsed.rawJson && rec.card && rec.card.isConnected) {
+      return rec;
+    }
+    if (rec && rec.card && rec.card.parentNode) {
+      rec.card.parentNode.removeChild(rec.card);
+    }
+
+    const statusEl = domEl('span', { className: 'muse-agent-status' });
+    const runBtn = domEl('button', { type: 'button', className: 'muse-agent-btn primary' },
+      createSvgElement('zap', 12),
+      domEl('span', { text: t.localAgentRunBtn })
+    );
+    const sendBtn = domEl('button', { type: 'button', className: 'muse-agent-btn', attrs: { style: 'display:none;' } },
+      createSvgElement('upload', 12),
+      domEl('span', { text: t.localAgentSendResult })
+    );
+    const outputEl = domEl('pre', { className: 'muse-agent-output', attrs: { style: 'display:none;' } });
+
+    const card = domEl('div', { className: 'muse-agent-card', attrs: { 'data-agent-tool': parsed.tool } },
+      domEl('div', { className: 'muse-agent-card-head' },
+        domEl('div', { className: 'muse-agent-card-meta' },
+          createSvgElement('code', 14),
+          domEl('span', { className: 'muse-agent-tool-pill', text: parsed.tool }),
+          domEl('span', { className: 'muse-agent-summary', text: formatActionSummary(parsed.action, parsed.tool) })
+        ),
+        domEl('div', { className: 'muse-agent-actions' }, statusEl, runBtn, sendBtn)
+      ),
+      outputEl
+    );
+
+    let lastResultText = '';
+    const executeNow = async (autoSendBack = false) => {
+      const tt = getT();
+      runBtn.disabled = true;
+      statusEl.className = 'muse-agent-status';
+      statusEl.textContent = tt.localAgentRunning;
+      try {
+        const res = await ipcRenderer.invoke('local-agent:execute', parsed.action);
+        const ok = !!(res && res.ok);
+        statusEl.className = `muse-agent-status ${ok ? 'ok' : 'err'}`;
+        statusEl.textContent = res && res.blocked ? tt.localAgentBlocked : (ok ? tt.localAgentDone : tt.localAgentError);
+        const displayOut = res
+          ? (res.stdout || res.content || (res.items ? JSON.stringify(res.items, null, 2) : '') || res.stderr || res.error || JSON.stringify(res, null, 2))
+          : 'No response';
+        outputEl.textContent = displayOut;
+        outputEl.style.display = 'block';
+        lastResultText = formatResultForChat(parsed.tool, res || { ok: false, error: 'Empty response' });
+        sendBtn.style.display = 'inline-flex';
+        if (autoSendBack && !autoLoopStopped) {
+          sendMessageToChat(lastResultText, true);
+        }
+        return res;
+      } catch (err) {
+        statusEl.className = 'muse-agent-status err';
+        statusEl.textContent = tt.localAgentError;
+        outputEl.textContent = String((err && err.message) || err);
+        outputEl.style.display = 'block';
+        return { ok: false, error: String((err && err.message) || err) };
+      } finally {
+        runBtn.disabled = false;
+      }
+    };
+
+    runBtn.onclick = () => {
+      autoLoopStopped = false;
+      executeNow(false);
+    };
+    sendBtn.onclick = () => {
+      if (lastResultText) sendMessageToChat(lastResultText, true);
+    };
+
+    if (preEl.parentNode) {
+      preEl.parentNode.insertBefore(card, preEl.nextSibling);
+    }
+    rec = { card, rawJson: parsed.rawJson, executeNow, stableCount: 0 };
+    blockStateMap.set(preEl, rec);
+    return rec;
+  }
+
+  function scanForAgentBlocks() {
+    if (!localAgentState.enabled) {
+      updateLoopBar(false);
+      return;
+    }
+    const pres = Array.from(document.querySelectorAll('pre')).slice(-40);
+    for (const preEl of pres) {
+      const parsed = parseAgentBlock(preEl);
+      if (!parsed) continue;
+      const rec = renderCardForPre(preEl, parsed);
+      if (localAgentState.autoExecute && !autoLoopStopped) {
+        const hash = `${parsed.tool}:${parsed.rawJson}`;
+        if (autoExecutedHashes.has(hash)) continue;
+        rec.stableCount = (rec.stableCount || 0) + 1;
+        if (rec.stableCount < 1) continue;
+        if (autoLoopSteps >= (localAgentState.maxAutoSteps || 10)) {
+          autoLoopStopped = true;
+          updateLoopBar(false);
+          showMuseToast(getT().localAgentLoopLimit(localAgentState.maxAutoSteps || 10), { id: 'acct-toast', icon: 'alert' });
+          continue;
+        }
+        autoExecutedHashes.add(hash);
+        autoLoopSteps += 1;
+        updateLoopBar(true);
+        rec.executeNow(true);
+        break;
+      }
+    }
+  }
+
+  function scheduleScan(delay = 900) {
+    if (!localAgentState.enabled) return;
+    if (scanTimer) clearTimeout(scanTimer);
+    scanTimer = setTimeout(() => {
+      scanTimer = null;
+      scanForAgentBlocks();
+    }, delay);
+  }
+
+  onLocalAgentStateChangeFn = (cfg) => {
+    if (cfg && cfg.enabled) {
+      if (cfg.autoExecute) {
+        autoLoopStopped = false;
+        autoLoopSteps = 0;
+      } else {
+        updateLoopBar(false);
+      }
+      scheduleScan(300);
+    } else {
+      updateLoopBar(false);
+    }
+  };
+
+  try {
+    const mo = new MutationObserver(() => {
+      if (localAgentState.enabled) scheduleScan(900);
+    });
+    const startMo = () => {
+      if (document.body) {
+        mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+        if (localAgentState.enabled) scheduleScan(600);
+      }
+    };
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', startMo);
+    } else {
+      startMo();
+    }
+  } catch {}
+})();
+
 
 
