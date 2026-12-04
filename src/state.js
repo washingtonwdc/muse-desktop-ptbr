@@ -44,6 +44,14 @@ const AVATAR_COLORS = [
 const MIN_WIN_WIDTH = 800;
 const MIN_WIN_HEIGHT = 560;
 
+function sanitizeAvatarDataUrl(raw) {
+  if (typeof raw !== 'string') return '';
+  const clean = raw.trim();
+  if (!clean || clean.length > 260000) return '';
+  if (!/^(data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,|https?:\/\/)/i.test(clean)) return '';
+  return clean;
+}
+
 function sanitizeWindowBounds(raw) {
   if (!raw || typeof raw !== 'object') return {};
   const out = {};
@@ -155,6 +163,8 @@ function defaultState() {
     ui: {
       autoHideButtons: true, // 自动隐藏右上角与右下角按钮
       dockPinned: true, // 账号栏是否固定常态展开 (默认 true: 常驻展示，方便多账号切换)
+      dockPosition: 'bottom', // 'bottom' | 'top' | 'left' | 'right' | 'free'
+      dockFreePos: null, // { x, y } when dockPosition === 'free'
       webrtcProtection: true, // 阻止 WebRTC 绕过代理泄露真实 IP (2026-11-22)
     },
     lock: defaultLock(),
@@ -178,6 +188,19 @@ function sanitizeAndMergeState(raw) {
   merged.ui = { ...defaultState().ui, ...(raw.ui || {}) };
   if (typeof merged.ui.dockPinned !== 'boolean') {
     merged.ui.dockPinned = false;
+  }
+  if (!['bottom', 'top', 'left', 'right', 'free'].includes(merged.ui.dockPosition)) {
+    merged.ui.dockPosition = 'bottom';
+  }
+  if (merged.ui.dockFreePos && typeof merged.ui.dockFreePos === 'object' &&
+      Number.isFinite(Number(merged.ui.dockFreePos.x)) && Number.isFinite(Number(merged.ui.dockFreePos.y))) {
+    merged.ui.dockFreePos = {
+      x: Math.round(Number(merged.ui.dockFreePos.x)),
+      y: Math.round(Number(merged.ui.dockFreePos.y)),
+    };
+  } else {
+    merged.ui.dockFreePos = null;
+    if (merged.ui.dockPosition === 'free') merged.ui.dockPosition = 'bottom';
   }
   merged.automation = {
     ...defaultAutomation(),
@@ -282,24 +305,35 @@ function sanitizeAndMergeState(raw) {
         seenIds.add(prof.id);
         return true;
       })
-      .map((prof, idx) => ({
-        ...prof,
-        color: prof.color || AVATAR_COLORS[idx % AVATAR_COLORS.length],
-        group: typeof prof.group === 'string' && prof.group.trim() ? prof.group.trim() : '默认群组',
-        purpose: typeof prof.purpose === 'string' ? prof.purpose : '',
-        usagePercent: typeof prof.usagePercent === 'number' ? Math.max(0, Math.min(100, Math.round(prof.usagePercent))) : 0,
-        usageText: typeof prof.usageText === 'string' ? prof.usageText : '',
-        tokenResetAt: prof.tokenResetAt ? formatDateTime(prof.tokenResetAt) : '',
-        status: ['normal', 'warning', 'exhausted', 'idle'].includes(prof.status) ? prof.status : 'normal',
-        proxyQueue: Array.isArray(prof.proxyQueue) ? prof.proxyQueue.filter((n) => typeof n === 'string' && n.trim()) : [],
-        proxyStrategy: ['fallback', 'url-test', 'load-balance', 'select'].includes(prof.proxyStrategy) ? prof.proxyStrategy : 'fallback',
-        proxyMode: ['inherit', 'system', 'mihomo', 'direct', 'custom'].includes(prof.proxyMode) ? prof.proxyMode : 'inherit',
-        proxyCustom: (prof.proxyCustom && typeof prof.proxyCustom === 'object') ? {
-          type: ['http', 'socks5'].includes(prof.proxyCustom.type) ? prof.proxyCustom.type : 'http',
-          host: typeof prof.proxyCustom.host === 'string' && prof.proxyCustom.host.trim() ? prof.proxyCustom.host.trim() : '127.0.0.1',
-          port: parseInt(prof.proxyCustom.port, 10) || 7897,
-        } : { type: 'http', host: '127.0.0.1', port: 7897 },
-      }));
+      .map((prof, idx) => {
+        const cleanAvatar = sanitizeAvatarDataUrl(prof.avatarDataUrl);
+        const mapped = {
+          ...prof,
+          color: prof.color || AVATAR_COLORS[idx % AVATAR_COLORS.length],
+          group: typeof prof.group === 'string' && prof.group.trim() ? prof.group.trim() : '默认群组',
+          purpose: typeof prof.purpose === 'string' ? prof.purpose : '',
+          usagePercent: typeof prof.usagePercent === 'number' ? Math.max(0, Math.min(100, Math.round(prof.usagePercent))) : 0,
+          usageText: typeof prof.usageText === 'string' ? prof.usageText : '',
+          tokenResetAt: prof.tokenResetAt ? formatDateTime(prof.tokenResetAt) : '',
+          status: ['normal', 'warning', 'exhausted', 'idle'].includes(prof.status) ? prof.status : 'normal',
+          proxyQueue: Array.isArray(prof.proxyQueue) ? prof.proxyQueue.filter((n) => typeof n === 'string' && n.trim()) : [],
+          proxyStrategy: ['fallback', 'url-test', 'load-balance', 'select'].includes(prof.proxyStrategy) ? prof.proxyStrategy : 'fallback',
+          proxyMode: ['inherit', 'system', 'mihomo', 'direct', 'custom'].includes(prof.proxyMode) ? prof.proxyMode : 'inherit',
+          proxyCustom: (prof.proxyCustom && typeof prof.proxyCustom === 'object') ? {
+            type: ['http', 'socks5'].includes(prof.proxyCustom.type) ? prof.proxyCustom.type : 'http',
+            host: typeof prof.proxyCustom.host === 'string' && prof.proxyCustom.host.trim() ? prof.proxyCustom.host.trim() : '127.0.0.1',
+            port: parseInt(prof.proxyCustom.port, 10) || 7897,
+          } : { type: 'http', host: '127.0.0.1', port: 7897 },
+        };
+        if (cleanAvatar) {
+          mapped.avatarDataUrl = cleanAvatar;
+          mapped.avatarManual = !!prof.avatarManual;
+        } else {
+          delete mapped.avatarDataUrl;
+          delete mapped.avatarManual;
+        }
+        return mapped;
+      });
   }
   if (!Array.isArray(merged.profiles) || merged.profiles.length === 0) {
     merged.profiles = [{
@@ -459,6 +493,7 @@ module.exports = {
   AVATAR_COLORS,
   MIN_WIN_WIDTH,
   MIN_WIN_HEIGHT,
+  sanitizeAvatarDataUrl,
   sanitizeWindowBounds,
   sanitizePortMap,
   defaultProxy,

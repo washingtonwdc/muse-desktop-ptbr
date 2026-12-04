@@ -10,5 +10,10 @@
   "private": true,
   "productName": "Muse",
   "desktopName": "muse",
+  "scripts": {
+    "check": "node scripts/verify-all.js",
+    "check:links": "node scripts/check-link-rules.js",
+    "check:i18n": "node scripts/check-i18n.js"
+  },
   "version": "1.5.34"
 }

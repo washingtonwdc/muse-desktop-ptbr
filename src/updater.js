@@ -20,11 +20,11 @@ function pickLoc(pt, zh, en) {
 // updates itself: check the GitHub releases feed, download the new portable
 // exe in the background, and swap it in on restart via a tiny detached
 // PowerShell helper. A .bak of the previous version is kept beside the exe.
-const UPDATE_REPO = 'xusofty-cyber/muse-ai-Desktop';
+const UPDATE_REPO = 'washingtonwdc/muse-desktop-ptbr';
 
 function cmpVersions(a, b) {
-  const pa = String(a).split('.').map(Number);
-  const pb = String(b).split('.').map(Number);
+  const pa = String(a).split('.').map((s) => parseInt(s, 10) || 0);
+  const pb = String(b).split('.').map((s) => parseInt(s, 10) || 0);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const d = (pa[i] || 0) - (pb[i] || 0);
     if (d !== 0) return d > 0 ? 1 : -1;

@@ -1,8 +1,13 @@
 node_modules/
+dist/
+build/
 *.asar
 *.asar.bak
 *.asar.new
 *.asar.ui
+*.exe
+*.zip
+app-state*.json
 .DS_Store
 Thumbs.db
 *.log

@@ -11,6 +11,7 @@ const {
   SAFE_ID_RE,
   DEFAULT_HOTKEYS,
   AVATAR_COLORS,
+  sanitizeAvatarDataUrl,
   sanitizeWindowBounds,
   defaultProxy,
   defaultLock,
@@ -218,6 +219,7 @@ const I18N_MAIN = {
     downloadComplete: 'Download concluído',
     downloadSaved: 'salvo. Clique para abrir a pasta.',
     downloadFailed: 'Falha no download',
+    toggleFullscreen: 'Alternar Tela Cheia  (F11)',
   },
   en: {
     openMuse: 'Open Muse',
@@ -286,6 +288,7 @@ const I18N_MAIN = {
     downloadComplete: 'Download complete',
     downloadSaved: 'saved. Click to open the folder.',
     downloadFailed: 'Download failed',
+    toggleFullscreen: 'Toggle Fullscreen  (F11)',
   },
   'zh-CN': {
     openMuse: '打开 Muse 主窗口',
@@ -354,6 +357,7 @@ const I18N_MAIN = {
     downloadComplete: '下载完成',
     downloadSaved: '已保存，点击查看文件。',
     downloadFailed: '下载失败',
+    toggleFullscreen: '切换全屏模式  (F11)',
   },
 };
 const HOTKEY_ACTIONS = {
@@ -525,6 +529,19 @@ const webPrefs = () => ({
 function attachZoomShortcuts(win) {
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
+    if ((input.key === 'F11' && !input.control && !input.alt && !input.meta) ||
+        (input.key === 'Enter' && input.alt && !input.control && !input.meta)) {
+      e.preventDefault();
+      if (win && !win.isDestroyed()) {
+        try {
+          if (typeof win.isFullScreenable === 'function' && !win.isFullScreenable()) {
+            win.setFullScreenable(true);
+          }
+          win.setFullScreen(!win.isFullScreen());
+        } catch {}
+      }
+      return;
+    }
     if ((input.key === 'q' || input.key === 'Q') && (input.control || input.meta) && !input.alt) {
       e.preventDefault();
       app.quitting = true;
@@ -1079,6 +1096,8 @@ function broadcastAccountChange() {
     profiles: state.profiles,
     activeProfileId: state.activeProfileId,
     dockPinned: !!(state.ui && state.ui.dockPinned),
+    dockPosition: (state.ui && ['bottom', 'top', 'left', 'right', 'free'].includes(state.ui.dockPosition)) ? state.ui.dockPosition : 'bottom',
+    dockFreePos: (state.ui && state.ui.dockFreePos) || null,
     accountGroups: state.accountGroups || ['默认群组'],
     feishu: maskFeishuConfig(state.feishu),
   };
@@ -1186,6 +1205,7 @@ function getOrCreateProfileWindow(profileId, targetBounds, wasMaximized, targetD
     icon: APP_ICON_PATH,
     title: `${currentSite().name} (Muse desktop)`,
     autoHideMenuBar: true,
+    fullscreenable: true,
     backgroundColor: '#141414',
     show: false,
     webPreferences: {
@@ -1259,8 +1279,8 @@ function getOrCreateProfileWindow(profileId, targetBounds, wasMaximized, targetD
   const persistBounds = () => {
     if (!win || win.isDestroyed()) return;
     // 最小化/隐藏状态下的几何是假值 (合成器占位坐标), 绝不落盘;
-    // 最大化时的尺寸也不是普通窗口几何, 一并跳过, 避免还原后得到近全屏窗口
-    if (win.isMinimized() || !win.isVisible() || win.isMaximized()) return;
+    // 最大化/全屏时的尺寸也不是普通窗口几何, 一并跳过, 避免还原后得到近全屏窗口
+    if (win.isMinimized() || !win.isVisible() || win.isMaximized() || win.isFullScreen()) return;
     const [width, height] = win.getSize();
     const [x, y] = win.getPosition();
     // 落盘存用户真实尺寸 (仅做有限性/退化过滤); 尺寸钳制只在加载与显示校验时做,
@@ -1274,6 +1294,14 @@ function getOrCreateProfileWindow(profileId, targetBounds, wasMaximized, targetD
   };
   win.on('resize', persistBounds);
   win.on('move', persistBounds);
+  win.on('enter-full-screen', () => {
+    try { if (!win.isDestroyed()) win.webContents.send('window:fullscreen-changed', true); } catch {}
+    buildTrayMenu();
+  });
+  win.on('leave-full-screen', () => {
+    try { if (!win.isDestroyed()) win.webContents.send('window:fullscreen-changed', false); } catch {}
+    buildTrayMenu();
+  });
 
   win.on('close', (e) => {
     if (!app.quitting) {
@@ -1303,8 +1331,10 @@ function showWindowSafely(win, shouldMaximize, targetDisplay) {
   if (!win || win.isDestroyed()) return false;
   if (isScreenLocked) return false;
 
-  // 核心多屏保护：若窗口为最大化状态，严禁调用 setBounds 引入系统边框负坐标！
-  if (shouldMaximize || win.isMaximized()) {
+  // 核心多屏保护：若窗口为最大化或全屏状态，严禁调用 setBounds 引入系统边框负坐标！
+  if (win.isFullScreen()) {
+    if (win.isMinimized()) win.restore();
+  } else if (shouldMaximize || win.isMaximized()) {
     if (win.isMinimized()) win.restore();
     if (!win.isMaximized()) win.maximize();
   } else {
@@ -1626,24 +1656,32 @@ function showMainWindow() {
 let currentSwitchTargetId = null;
 
 function switchAccount(id) {
-  if (isScreenLocked) return;
+  if (isScreenLocked) return false;
   recordUserActivity();
-  if (!state.profiles.some((p) => p.id === id)) return;
-  if (id === state.activeProfileId && mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) return;
+  if (!state.profiles.some((p) => p.id === id)) return false;
+  if (id === state.activeProfileId && mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
+    broadcastAccountChange();
+    return true;
+  }
 
   const prevWin = mainWindow;
+  const visibleSourceWin = (prevWin && !prevWin.isDestroyed() && prevWin.isVisible())
+    ? prevWin
+    : [...profileWindows.values()].find((w) => w && !w.isDestroyed() && w.isVisible()) || prevWin;
   let wasMaximized = false;
+  let wasFullScreen = false;
   let targetDisplay = null;
   let normalBounds = null;
 
-  if (prevWin && !prevWin.isDestroyed()) {
-    wasMaximized = prevWin.isMaximized();
+  if (visibleSourceWin && !visibleSourceWin.isDestroyed()) {
+    wasFullScreen = visibleSourceWin.isFullScreen();
+    wasMaximized = !wasFullScreen && visibleSourceWin.isMaximized();
     try {
       const scr = require('electron').screen;
-      targetDisplay = scr.getDisplayMatching(prevWin.getBounds());
+      targetDisplay = scr.getDisplayMatching(visibleSourceWin.getBounds());
     } catch {}
-    if (!wasMaximized) {
-      normalBounds = prevWin.getBounds();
+    if (!wasMaximized && !wasFullScreen) {
+      normalBounds = visibleSourceWin.getBounds();
     }
   }
 
@@ -1664,20 +1702,27 @@ function switchAccount(id) {
 
   const applySwitchDone = () => {
     if (targetWin.isDestroyed()) return;
+    if (wasFullScreen && !targetWin.isFullScreen()) {
+      try {
+        if (typeof targetWin.setFullScreenable === 'function') targetWin.setFullScreenable(true);
+        targetWin.setFullScreen(true);
+      } catch {}
+    }
     showWindowSafely(targetWin, wasMaximized, targetDisplay);
     targetWin.focus();
 
-    // 隐藏前一个窗口并强制落盘会话 Cookie; 其子弹窗一并隐藏 (防串号感知)
-    if (prevWin && prevWin !== targetWin && !prevWin.isDestroyed()) {
-      const prevProfile = state.profiles.find((p) => profileWindows.get(p.id) === prevWin);
-      if (prevProfile) setChildWindowsVisible(prevProfile.id, false);
-      prevWin.hide();
-      try {
-        const flushProfile = state.profiles.find((p) => profileWindows.get(p.id) === prevWin);
-        if (flushProfile) {
-          session.fromPartition(partitionFor(flushProfile.id)).cookies.flushStore().catch(() => {});
+    // 隐藏所有其他账号窗口并强制落盘会话 Cookie; 其子弹窗一并隐藏 (防快速连续切号留存旧可见窗)
+    for (const [otherId, otherWin] of profileWindows.entries()) {
+      if (otherWin && otherWin !== targetWin && !otherWin.isDestroyed()) {
+        setChildWindowsVisible(otherId, false);
+        if (otherWin.isFullScreen()) {
+          try { otherWin.setFullScreen(false); } catch {}
         }
-      } catch {}
+        if (otherWin.isVisible()) otherWin.hide();
+        try {
+          session.fromPartition(partitionFor(otherId)).cookies.flushStore().catch(() => {});
+        } catch {}
+      }
     }
 
     buildTrayMenu();
@@ -1690,7 +1735,7 @@ function switchAccount(id) {
   //    目标窗口 DOM 准备好（dom-ready 或 did-finish-load / did-fail-load）后再平滑切入；
   //    设置 3.5 秒保底超时防止网络阻断一直卡住。
   const isTargetReady = targetWin._isContentLoaded && !targetWin.webContents.isLoading();
-  if (isTargetReady || !prevWin || prevWin.isDestroyed() || !prevWin.isVisible()) {
+  if (isTargetReady || !visibleSourceWin || visibleSourceWin.isDestroyed() || !visibleSourceWin.isVisible()) {
     applySwitchDone();
   } else {
     // 广播正在切换至目标账号（在 Dock 上渲染脉冲/旋转指示）
@@ -1717,6 +1762,7 @@ function switchAccount(id) {
     targetWin.webContents.once('did-fail-load', onReady);
     setTimeout(onReady, 3500);
   }
+  return true;
 }
 
 function switchProfile(id) {
@@ -1999,6 +2045,8 @@ function setupPermissions(profileId) {
     if (permission === 'clipboard-read') { callback(false); return; }
     // 净化写入是站点自身的复制按钮所需, 保持放行
     if (permission === 'clipboard-sanitized-write') { callback(true); return; }
+    // 允许页面内 HTML5 全屏请求 (F11 / 视频 / 画布)
+    if (permission === 'fullscreen') { callback(true); return; }
 
     if (permission === 'media' || permission === 'audioCapture' || permission === 'videoCapture') {
       // 自动化规则已明确放行该站点媒体权限时直接通过
@@ -2162,9 +2210,10 @@ function openHotkeySettings(initialTab) {
     icon: APP_ICON_PATH,
     title: pickLoc('Personalizar atalhos e configurações', '自定义快捷键与设置', 'Customize hotkeys & settings'),
     resizable: true,
-    minWidth: 540,
-    minHeight: 640,
+    minWidth: 360,
+    minHeight: 460,
     maximizable: true,
+    fullscreenable: true,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload-settings.js'),
@@ -2307,6 +2356,8 @@ ipcMain.handle('account:get-state', (e) => (denyUntrusted(e) ? undefined : ({
   profiles: state.profiles,
   activeProfileId: state.activeProfileId,
   dockPinned: !!(state.ui && state.ui.dockPinned),
+  dockPosition: (state.ui && ['bottom', 'top', 'left', 'right', 'free'].includes(state.ui.dockPosition)) ? state.ui.dockPosition : 'bottom',
+  dockFreePos: (state.ui && state.ui.dockFreePos) || null,
   accountGroups: state.accountGroups || ['默认群组'],
   feishu: maskFeishuConfig(state.feishu),
 })));
@@ -2320,10 +2371,52 @@ ipcMain.handle('dock:set-pinned', (e, { pinned }) => {
   return { ok: true, pinned: state.ui.dockPinned };
 });
 
+ipcMain.handle('dock:set-position', (e, payload) => {
+  if (denyUntrusted(e)) return { ok: false, error: 'untrusted sender' };
+  if (!state.ui) state.ui = { autoHideButtons: true, dockPinned: true };
+  const pos = payload && payload.position;
+  if (!['bottom', 'top', 'left', 'right', 'free'].includes(pos)) {
+    return { ok: false, error: 'Invalid dock position' };
+  }
+  state.ui.dockPosition = pos;
+  if (pos === 'free' && payload && payload.freePos &&
+      Number.isFinite(Number(payload.freePos.x)) && Number.isFinite(Number(payload.freePos.y))) {
+    state.ui.dockFreePos = {
+      x: Math.round(Number(payload.freePos.x)),
+      y: Math.round(Number(payload.freePos.y)),
+    };
+  } else if (pos !== 'free') {
+    state.ui.dockFreePos = null;
+  }
+  saveState();
+  broadcastAccountChange();
+  return { ok: true, dockPosition: state.ui.dockPosition, dockFreePos: state.ui.dockFreePos };
+});
+
+ipcMain.handle('window:get-fullscreen', (e) => {
+  if (denyUntrusted(e)) return false;
+  const senderWin = BrowserWindow.fromWebContents(e.sender) || mainWindow;
+  return !!(senderWin && !senderWin.isDestroyed() && senderWin.isFullScreen());
+});
+
+ipcMain.handle('window:toggle-fullscreen', (e, forceVal) => {
+  if (denyUntrusted(e)) return { ok: false, error: 'untrusted sender' };
+  const senderWin = BrowserWindow.fromWebContents(e.sender) || mainWindow;
+  if (!senderWin || senderWin.isDestroyed()) return { ok: false, error: 'No window' };
+  try {
+    if (typeof senderWin.setFullScreenable === 'function') senderWin.setFullScreenable(true);
+    const next = typeof forceVal === 'boolean' ? forceVal : !senderWin.isFullScreen();
+    senderWin.setFullScreen(next);
+    return { ok: true, fullScreen: senderWin.isFullScreen() };
+  } catch (err) {
+    return { ok: false, error: (err && err.message) || 'Fullscreen error' };
+  }
+});
+
 ipcMain.handle('account:switch', (e, { id }) => {
   if (denyUntrusted(e)) return { ok: false, error: 'untrusted sender' };
-  switchAccount(id);
-  return { ok: true };
+  const ok = switchAccount(id);
+  return { ok: !!ok, activeProfileId: state.activeProfileId };
 });
 
 ipcMain.handle('account:add', (e, { name, group, purpose }) => {
@@ -2440,16 +2533,17 @@ ipcMain.handle('account:set-avatar', (e, { id, avatarDataUrl, manual }) => {
   }
   if (typeof avatarDataUrl === 'string' && avatarDataUrl.trim()) {
     const clean = avatarDataUrl.trim();
-    if (!/^(data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,|https?:\/\/)/i.test(clean)) {
-      return { ok: false, error: 'Invalid avatar URL' };
-    }
     if (clean.length > 260000) {
       return { ok: false, error: 'Avatar too large' };
     }
-    if (p.avatarDataUrl === clean && (!manual || p.avatarManual)) {
+    const sanitized = sanitizeAvatarDataUrl(clean);
+    if (!sanitized) {
+      return { ok: false, error: 'Invalid avatar URL' };
+    }
+    if (p.avatarDataUrl === sanitized && (!manual || p.avatarManual)) {
       return { ok: true, unchanged: true };
     }
-    p.avatarDataUrl = clean;
+    p.avatarDataUrl = sanitized;
     if (manual) p.avatarManual = true;
   } else {
     delete p.avatarDataUrl;
@@ -2459,6 +2553,41 @@ ipcMain.handle('account:set-avatar', (e, { id, avatarDataUrl, manual }) => {
   saveState();
   broadcastAccountChange();
   return { ok: true, profile: p };
+});
+
+ipcMain.handle('account:fetch-avatar-data-url', async (e, { id, url }) => {
+  if (denyUntrusted(e)) return { ok: false, error: 'untrusted sender' };
+  const p = state.profiles.find((item) => item.id === id);
+  if (!p) return { ok: false, error: 'Account not found' };
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url.trim())) {
+    return { ok: false, error: 'Invalid image URL' };
+  }
+  const cleanUrl = url.trim();
+  if (cleanUrl.length > 4096) return { ok: false, error: 'URL too long' };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const ses = session.fromPartition(partitionFor(p.id));
+    const fetcher = (ses && typeof ses.fetch === 'function') ? ses.fetch.bind(ses) : fetch;
+    const res = await fetcher(cleanUrl, { signal: controller.signal });
+    if (!res || !res.ok) {
+      return { ok: false, error: `HTTP ${(res && res.status) || 'error'}` };
+    }
+    const ct = String((res.headers && res.headers.get && res.headers.get('content-type')) || '').split(';')[0].trim().toLowerCase();
+    if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(ct)) {
+      return { ok: false, error: 'Unsupported content type' };
+    }
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!buf.length || buf.length > 2 * 1024 * 1024) {
+      return { ok: false, error: 'Avatar image exceeds 2MB limit' };
+    }
+    const dataUrl = `data:${ct === 'image/jpg' ? 'image/jpeg' : ct};base64,${buf.toString('base64')}`;
+    return { ok: true, dataUrl };
+  } catch (err) {
+    return { ok: false, error: (err && err.message) || 'Fetch failed' };
+  } finally {
+    clearTimeout(timer);
+  }
 });
 
 ipcMain.handle('account:reorder', (e, { orderedIds }) => {
@@ -4070,6 +4199,20 @@ function buildTrayMenu() {
 
   const template = [
     { label: t.openMuse, click: showMainWindow },
+    {
+      label: t.toggleFullscreen,
+      type: 'checkbox',
+      checked: !!(mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()),
+      click: () => {
+        showMainWindow();
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          try {
+            if (typeof mainWindow.setFullScreenable === 'function') mainWindow.setFullScreenable(true);
+            mainWindow.setFullScreen(!mainWindow.isFullScreen());
+          } catch {}
+        }
+      },
+    },
     { label: t.quickChat(prettyHotkey(state.hotkeys.quick)), click: toggleQuickWindow },
     { label: t.switchTo(otherSite.name, prettyHotkey(state.hotkeys.site)), click: toggleSite },
     ...(state.lock && state.lock.enabled ? [{

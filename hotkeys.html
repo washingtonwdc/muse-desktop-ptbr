@@ -349,6 +349,112 @@
     font-size: 11.5px; color: var(--accent-light); cursor: pointer; text-decoration: none; margin-top: 6px;
   }
   .quick-link:hover { text-decoration: underline; }
+
+  /* Quick Settings Search Bar & Responsive Adaptation */
+  .settings-filter-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .settings-filter-icon {
+    position: absolute;
+    left: 11px;
+    color: var(--text-dim);
+    pointer-events: none;
+    display: inline-flex;
+  }
+  .settings-filter-input {
+    width: 100%;
+    min-width: 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    color: var(--text-main);
+    border-radius: 9px;
+    padding: 7px 32px 7px 32px;
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .settings-filter-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59, 91, 253, 0.2);
+  }
+  .settings-filter-input::placeholder { color: var(--text-dim); }
+  .settings-filter-clear {
+    position: absolute;
+    right: 8px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .settings-filter-clear:hover {
+    background: var(--bg-hover);
+    color: var(--text-main);
+  }
+  .tab-btn.has-filter-match::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-light);
+    flex-shrink: 0;
+  }
+  .filter-hidden { display: none !important; }
+
+  .auto-row > div:first-child,
+  .row .name,
+  .proxy-mode-header,
+  .theme-mode-header {
+    min-width: 0;
+  }
+  #exit-iso-result {
+    overflow-x: auto;
+  }
+  @media (max-width: 540px) {
+    body { padding: 12px 12px 18px; }
+    .tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      padding-bottom: 8px;
+    }
+    .row, .auto-row {
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .key {
+      min-width: 0;
+      width: 100%;
+    }
+    .actions {
+      flex-wrap: wrap;
+    }
+    .actions button.action,
+    .auto-card button.action {
+      min-width: 0 !important;
+      flex: 1 1 140px !important;
+    }
+    #txt-tab-new-source-name,
+    #txt-tab-new-source-url,
+    #txt-proxy-host,
+    #txt-proxy-port {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    .proxy-mode-desc, .theme-mode-desc {
+      padding-left: 0;
+    }
+  }
 </style>
 </head>
 <body>
@@ -361,7 +467,7 @@
     </div>
     <div class="win-header-text">
       <div class="win-title">Muse Desktop</div>
-      <div class="win-subtitle">Preferências, atalhos globais, rede e segurança</div>
+      <div class="win-subtitle" id="win-subtitle">Preferências, atalhos globais, rede e segurança</div>
     </div>
   </div>
 
@@ -390,6 +496,14 @@
       <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
       <span class="tab-label">Segurança e Bloqueio</span>
     </button>
+  </div>
+
+  <div class="settings-filter-wrap">
+    <span class="settings-filter-icon">
+      <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    </span>
+    <input type="search" id="settings-quick-filter" class="settings-filter-input" placeholder="Filtrar configurações, atalhos, proxy ou segurança… (Ctrl+F)">
+    <button type="button" id="settings-quick-filter-clear" class="settings-filter-clear" title="Limpar filtro">✕</button>
   </div>
 
   <div class="tab-content active" id="tab-hotkeys">
@@ -1166,15 +1280,31 @@ const I18N_SETTINGS = {
     proxyHostLabel: 'Host:',
     proxyPortLabel: 'Port:',
     proxySaveBtn: 'Save & Apply Proxy Settings',
-    connectorSecTitle: 'Connectors & Third-Party Auth (第三方连接器与安全授权)',
-    connCardTitle: 'Google Account Connection & Security Unlock (Google 账号连接与安全风控解除)',
+    connectorSecTitle: 'Connectors & Third-Party Auth',
+    connCardTitle: 'Google Account Connection & Security Unlock',
     connCardDesc: 'Google policy (RFC 8252) blocks password entry inside embedded desktop windows. We recommend signing into muse.ai in your default browser to connect Google, then press F5 in Muse to sync. If previously blocked, you can reset Google session flags below.',
     btnOpenMuseText: 'Open muse.ai in Default Browser',
     btnResetGoogleText: 'Reset Google Session Cache',
+    winSubtitle: 'Preferences, global hotkeys, network, and security',
+    filterPlaceholder: 'Filter settings, hotkeys, proxy, or security… (Ctrl+F)',
+    themeChangedToast: (label) => `Theme changed to [${label}]!`,
+    secTitleBackup: 'Backup & Migration of Accounts and Settings',
+    txtBackupTitle: 'Export / Import All Accounts and Proxy Settings',
+    txtBackupDesc: 'Back up all configured accounts on this computer (including nicknames, groups, notes, proxy queues, proxy mode, and subscription sources) to restore cleanly on another device.',
+    btnExportConfig: 'Export Settings (.json)',
+    btnImportConfig: 'Import Backup',
+    btnOpenDataDir: 'Open Data Folder',
+    h2Mihomo: 'Mihomo Core & Multi-Account Routing',
+    hintMihomo: 'Built-in lightweight Mihomo kernel supporting multiple subscriptions, local YAML merging, per-account proxy queues, and latency testing.',
+    secTitleMihomoCore: 'Kernel Control',
+    secTitleExitIso: 'Exit IP Isolation',
+    secTitleMihomoSources: 'Configuration Sources (Subscriptions & Local YAML)',
+    secTitleMihomoGroups: 'Proxy Groups & Dedicated Exit per Account',
+    secTitleMihomoNodes: 'Node Pool & Latency Test',
     tabSecurity: 'Security & Lock',
     securityTitle: 'Security & Screen Lock',
     securityHint: 'Protect your confidential conversations and accounts with a master lock password.',
-    masterLockTitle: 'Master Lock (锁屏保护)',
+    masterLockTitle: 'Master Lock',
     lockStatusDisabled: 'Master password screen lock is currently disabled.',
     lockStatusEnabled: 'Screen lock is active and protecting your sessions.',
     badgeDisabled: 'Disabled',
@@ -1183,16 +1313,16 @@ const I18N_SETTINGS = {
     btnChangePwdText: 'Change Password',
     btnLockNowText: 'Lock Now',
     btnDisableLockText: 'Disable Lock',
-    autoLockSecTitle: 'Auto-Lock (无操作定时自动锁屏)',
+    autoLockSecTitle: 'Auto-Lock on Idle',
     autoLockEnableLabel: 'Enable Auto-Lock on Idle',
     autoLockEnableDesc: 'Automatically lock the screen after a period of user inactivity.',
     autoLockDurationLabel: 'Lock After Inactivity',
     autoLockDurationDesc: 'Select how long to wait before locking interface.',
     btnSaveAutoLockText: 'Save Settings',
-    lockShortcutSecTitle: 'Lock Shortcut (快捷键锁屏)',
+    lockShortcutSecTitle: 'Lock Shortcut',
     lockShortcutLabel: 'Global Lock Shortcut',
     lockShortcutDesc: 'Press this shortcut anywhere in the system to immediately lock the screen.',
-    linkGotoHotkeysText: 'Configure shortcut in Hotkeys tab (在快捷键标签页中修改)',
+    linkGotoHotkeysText: 'Configure shortcut in Hotkeys tab',
     modalTitleSetup: 'Set Master Password',
     modalDescSetup: 'Enter a master password (minimum 4 characters) to secure the app.',
     modalTitleChange: 'Change Master Password',
@@ -1282,6 +1412,22 @@ const I18N_SETTINGS = {
     connCardDesc: 'Google 官方安全规范（RFC 8252）禁止在桌面客户端内嵌窗口直接输入密码登录。建议在默认浏览器中登录 muse.ai 绑定 Google 账号，绑定后在客户端按 F5 刷新即可同步。若曾被 Google 风控拦截，可一键重置会话缓存。',
     btnOpenMuseText: '在默认浏览器打开 muse.ai',
     btnResetGoogleText: '重置 Google 登录与风控缓存',
+    winSubtitle: '偏好设置、全局快捷键、网络与安全保护',
+    filterPlaceholder: '筛选设置项、快捷键、代理或安全选项… (Ctrl+F)',
+    themeChangedToast: (label) => `主题已切换为 [${label}]！`,
+    secTitleBackup: '账号与配置备份及迁移',
+    txtBackupTitle: '导出 / 导入所有账号与代理设置',
+    txtBackupDesc: '完整备份本机配置的所有账号（含昵称、群组、备注、专用代理队列、代理模式与订阅源），方便一键恢复到其他设备。',
+    btnExportConfig: '导出配置文件 (.json)',
+    btnImportConfig: '导入备份',
+    btnOpenDataDir: '打开数据目录',
+    h2Mihomo: 'Mihomo 代理内核与多账号独立出口',
+    hintMihomo: '内置轻量 Mihomo 内核，支持多订阅与本地 YAML 合并、按账号分配专用端口队列及全节点延迟测试。',
+    secTitleMihomoCore: '内核运行控制',
+    secTitleExitIso: '出口 IP 独立隔离',
+    secTitleMihomoSources: '配置源管理 (订阅与本地 YAML)',
+    secTitleMihomoGroups: '账号专用代理组与出口',
+    secTitleMihomoNodes: '节点池与延迟测试',
     securityTitle: '安全与锁屏保护',
     securityHint: '设置主密码保护您的机密对话与多账号数据，离开电脑时自动或快捷键锁屏。',
     masterLockTitle: '主锁屏保护 (Master Lock)',
@@ -1392,6 +1538,22 @@ const I18N_SETTINGS = {
     connCardDesc: 'As políticas de segurança do Google (RFC 8252) bloqueiam o login por senha em janelas incorporadas. Recomendamos fazer login em muse.ai no navegador padrão para vincular sua conta Google e depois pressionar F5 no Muse para sincronizar. Se houver bloqueio prévio, redefina o cache de sessão abaixo.',
     btnOpenMuseText: 'Abrir muse.ai no Navegador Padrão',
     btnResetGoogleText: 'Redefinir Cache de Login Google',
+    winSubtitle: 'Preferências, atalhos globais, rede e segurança',
+    filterPlaceholder: 'Filtrar configurações, atalhos, proxy ou segurança… (Ctrl+F)',
+    themeChangedToast: (label) => `Tema alterado para [${label}]!`,
+    secTitleBackup: 'Backup e Migração de Contas e Configurações',
+    txtBackupTitle: 'Exportar / Importar Todas as Contas e Configurações de Proxy',
+    txtBackupDesc: 'Faz backup completo de todas as contas configuradas neste computador (incluindo apelidos, grupos, observações, filas de proxy dedicadas, modo de proxy e fontes de assinatura), permitindo restaurar tudo instantaneamente em outro dispositivo.',
+    btnExportConfig: 'Exportar Configurações (.json)',
+    btnImportConfig: 'Importar Backup',
+    btnOpenDataDir: 'Abrir Pasta de Dados (%APPDATA%\\Muse)',
+    h2Mihomo: 'Núcleo Mihomo e Roteamento Multi-Contas',
+    hintMihomo: 'Núcleo leve Mihomo integrado com suporte a múltiplas assinaturas e mesclagem de YAML local, filas de porta dedicadas por conta e teste de latência de todos os nós.',
+    secTitleMihomoCore: 'Controle do Núcleo',
+    secTitleExitIso: 'Isolamento de IP de Saída',
+    secTitleMihomoSources: 'Fontes de Configuração (Assinaturas e YAML Local)',
+    secTitleMihomoGroups: 'Grupos de Proxy e Saída Dedicada por Conta',
+    secTitleMihomoNodes: 'Pool de Nós e Teste de Latência',
     securityTitle: 'Segurança e Bloqueio de Tela',
     securityHint: 'Proteja suas conversas confidenciais e contas com uma senha mestra de bloqueio.',
     masterLockTitle: 'Bloqueio Mestre',
@@ -1446,6 +1608,29 @@ function applySettingsLocale(loc) {
   const lang = (loc === 'zh-CN' || loc === 'en' || loc === 'pt-BR') ? loc : 'pt-BR';
   const t = I18N_SETTINGS[lang];
   if (!t) return;
+
+  const winSub = document.getElementById('win-subtitle');
+  if (winSub && t.winSubtitle) winSub.textContent = t.winSubtitle;
+  const qFilter = document.getElementById('settings-quick-filter');
+  if (qFilter && t.filterPlaceholder) qFilter.placeholder = t.filterPlaceholder;
+  setLabelText(document.getElementById('sec-title-backup'), t.secTitleBackup);
+  const txtBackupTitle = document.getElementById('txt-backup-title');
+  if (txtBackupTitle && t.txtBackupTitle) txtBackupTitle.textContent = t.txtBackupTitle;
+  const txtBackupDesc = document.getElementById('txt-backup-desc');
+  if (txtBackupDesc && t.txtBackupDesc) txtBackupDesc.textContent = t.txtBackupDesc;
+  setLabelText(document.getElementById('btn-export-config'), t.btnExportConfig);
+  setLabelText(document.getElementById('btn-import-config'), t.btnImportConfig);
+  setLabelText(document.getElementById('btn-open-datadir'), t.btnOpenDataDir);
+
+  const h2Mihomo = document.getElementById('h2-mihomo');
+  if (h2Mihomo && t.h2Mihomo) h2Mihomo.textContent = t.h2Mihomo;
+  const hintMihomo = document.getElementById('hint-mihomo');
+  if (hintMihomo && t.hintMihomo) hintMihomo.textContent = t.hintMihomo;
+  setLabelText(document.getElementById('sec-title-mihomo-core'), t.secTitleMihomoCore);
+  setLabelText(document.getElementById('sec-title-exit-iso'), t.secTitleExitIso);
+  setLabelText(document.getElementById('sec-title-mihomo-sources'), t.secTitleMihomoSources);
+  setLabelText(document.getElementById('sec-title-mihomo-groups'), t.secTitleMihomoGroups);
+  setLabelText(document.getElementById('sec-title-mihomo-nodes'), t.secTitleMihomoNodes);
 
   const tabHotkeysBtn = document.getElementById('tab-hotkeys-btn');
   const tabAppearanceBtn = document.getElementById('tab-appearance-btn');
@@ -2000,9 +2185,11 @@ async function selectTheme(theme) {
   try {
     const res = await themeApi.set(theme);
     if (res && res.ok) {
+      const t = getSettingsT(currentSettingsLocale);
+      const label = theme === 'light' ? t.lightThemeTitle : theme === 'dark' ? t.darkThemeTitle : t.systemThemeTitle;
       themeMsg.style.color = '#7ee2a8';
-      themeMsg.textContent = `Tema alterado para [${theme === 'light' ? 'Tema Claro' : theme === 'dark' ? 'Tema Escuro' : 'Seguir o Sistema'}]!`;
-      setTimeout(() => { if (themeMsg.textContent.includes('Tema alterado para')) themeMsg.textContent = ''; }, 3000);
+      themeMsg.textContent = t.themeChangedToast ? t.themeChangedToast(label) : `[${label}]`;
+      setTimeout(() => { themeMsg.textContent = ''; }, 3000);
     }
   } catch (err) {
     console.error('Failed to set theme:', err);
@@ -3890,6 +4077,82 @@ if (pwdModalOverlay) {
       say(`Saída atualizada para ${r.changed} conta(s). Clique em "① Verificar saída das contas" para confirmar o resultado.`, 'ok');
     } catch (e) { say('Falha ao aplicar: ' + e.message, 'err'); } finally { busy(false); btnPlan.disabled = true; probed = false; }
   };
+})();
+</script>
+<script>
+(() => {
+  const input = document.getElementById('settings-quick-filter');
+  const clearBtn = document.getElementById('settings-quick-filter-clear');
+  if (!input) return;
+
+  const TAB_PAIRS = [
+    ['tab-hotkeys-btn', 'tab-hotkeys'],
+    ['tab-appearance-btn', 'tab-appearance'],
+    ['tab-auto-btn', 'tab-auto'],
+    ['tab-proxy-btn', 'tab-proxy'],
+    ['tab-mihomo-btn', 'tab-mihomo'],
+    ['tab-security-btn', 'tab-security'],
+  ];
+
+  function applyQuickFilter() {
+    const q = (input.value || '').trim().toLowerCase();
+    if (clearBtn) clearBtn.style.display = q ? 'inline-flex' : 'none';
+
+    for (const [btnId, panelId] of TAB_PAIRS) {
+      const btn = document.getElementById(btnId);
+      const panel = document.getElementById(panelId);
+      if (!panel) continue;
+
+      let tabMatches = 0;
+      const items = panel.querySelectorAll('.row, .theme-mode-card, .proxy-mode-card, .auto-card');
+      items.forEach((el) => {
+        if (!q) {
+          el.classList.remove('filter-hidden');
+          el.querySelectorAll('.auto-row').forEach((r) => r.classList.remove('filter-hidden'));
+          return;
+        }
+        const rows = el.classList.contains('auto-card') ? Array.from(el.querySelectorAll(':scope > .auto-row')) : [];
+        if (rows.length > 0) {
+          let rowMatches = 0;
+          rows.forEach((r) => {
+            const ok = (r.textContent || '').toLowerCase().includes(q);
+            r.classList.toggle('filter-hidden', !ok);
+            if (ok) rowMatches++;
+          });
+          const cardMatch = rowMatches > 0 || (el.textContent || '').toLowerCase().includes(q);
+          if (cardMatch && rowMatches === 0) rows.forEach((r) => r.classList.remove('filter-hidden'));
+          el.classList.toggle('filter-hidden', !cardMatch);
+          if (cardMatch) tabMatches++;
+        } else {
+          const ok = (el.textContent || '').toLowerCase().includes(q);
+          el.classList.toggle('filter-hidden', !ok);
+          if (ok) tabMatches++;
+        }
+      });
+
+      if (btn) btn.classList.toggle('has-filter-match', !!q && tabMatches > 0);
+    }
+  }
+
+  input.addEventListener('input', applyQuickFilter);
+  if (clearBtn) {
+    clearBtn.onclick = () => {
+      input.value = '';
+      applyQuickFilter();
+      input.focus();
+    };
+  }
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'f' || e.key === 'F')) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    } else if (e.key === 'Escape' && document.activeElement === input && input.value) {
+      e.preventDefault();
+      input.value = '';
+      applyQuickFilter();
+    }
+  });
 })();
 </script>
 </body>

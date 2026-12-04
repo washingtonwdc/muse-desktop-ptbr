@@ -57,16 +57,106 @@ const UI_ICONS = {
   users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   chevronUp: '<polyline points="18 15 12 9 6 15"/>',
   chevronDown: '<polyline points="6 9 12 15 18 9"/>',
+  chevronLeft: '<polyline points="15 18 9 12 15 6"/>',
+  chevronRight: '<polyline points="9 18 15 12 9 6"/>',
+  maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
+  minimize: '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>',
+  grip: '<circle cx="9" cy="5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="5" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="19" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="19" r="1.1" fill="currentColor" stroke="none"/>',
   barChart: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
   tag: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
   crown: '<path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>',
   list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
 };
 
-function uiIcon(name, size = 14, extraClass = '') {
-  const body = UI_ICONS[name] || '';
+// Build static SVG icons directly with createElementNS so strict Trusted Types CSP never triggers console violations.
+function createSvgElement(name, size = 14, extraClass = '') {
+  const svgNS = 'http://www.w3.org/2000/svg';
   const cls = extraClass ? `muse-ui-icon ${extraClass}` : 'muse-ui-icon';
-  return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('class', cls);
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const body = UI_ICONS[name] || '';
+  const tagRe = /<(path|rect|circle|line|polyline|polygon)\b([^>]*?)\s*\/?>/g;
+  const attrRe = /([a-zA-Z0-9:-]+)\s*=\s*"([^"]*)"/g;
+  let m;
+  while ((m = tagRe.exec(body)) !== null) {
+    const child = document.createElementNS(svgNS, m[1]);
+    attrRe.lastIndex = 0;
+    let am;
+    while ((am = attrRe.exec(m[2])) !== null) {
+      child.setAttribute(am[1], am[2]);
+    }
+    svg.appendChild(child);
+  }
+  return svg;
+}
+
+function setNodeContent(el, iconName, iconSize, text, extraIconClass = '') {
+  if (!el) return el;
+  const kids = [];
+  if (iconName) kids.push(createSvgElement(iconName, iconSize, extraIconClass));
+  if (text !== undefined && text !== null) {
+    const sp = document.createElement('span');
+    sp.textContent = String(text);
+    kids.push(sp);
+  }
+  el.replaceChildren(...kids);
+  return el;
+}
+
+function domEl(tag, opts = {}, ...children) {
+  const node = document.createElement(tag);
+  if (opts.className) node.className = opts.className;
+  if (opts.id) node.id = opts.id;
+  if (opts.type) node.type = opts.type;
+  if (opts.title) node.title = opts.title;
+  if (opts.text !== undefined) node.textContent = String(opts.text);
+  if (opts.attrs) {
+    for (const [k, v] of Object.entries(opts.attrs)) {
+      if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+    }
+  }
+  for (const c of children) {
+    if (c !== null && c !== undefined && c !== false) node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return node;
+}
+
+const _museToastTimers = Object.create(null);
+function showMuseToast(text, opts = {}) {
+  const id = opts.id || 'acct-toast';
+  const parent = document.body || document.documentElement;
+  if (!parent) return;
+  let toast = document.getElementById(id);
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = id;
+    parent.appendChild(toast);
+  }
+  const textStr = stripLeadingIcon(text);
+  let iconName = opts.icon || 'zap';
+  if (id === 'hub-toast') {
+    const kind = opts.type || (/falha|erro|aviso|failed|error|失败|警告/i.test(textStr) ? 'error' : (/concluíd|restaurad|exportad|ordenad|salva|sucesso|restored|exported|sorted|synced|updated|完成|成功|已保存|已排序/i.test(textStr) ? 'success' : 'info'));
+    iconName = kind === 'error' ? 'alert' : (kind === 'success' ? 'check' : 'info');
+    toast.className = `toast-${kind}`;
+  }
+  setNodeContent(toast, iconName, id === 'hub-toast' ? 15 : 14, textStr);
+  toast.style.opacity = '1';
+  toast.style.transform = id === 'hub-toast' ? 'translateX(-50%) translateY(0)' : 'translateY(0)';
+  if (_museToastTimers[id]) clearTimeout(_museToastTimers[id]);
+  _museToastTimers[id] = setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = id === 'hub-toast' ? 'translateX(-50%) translateY(-8px)' : 'translateY(10px)';
+  }, 3000);
 }
 
 function stripLeadingIcon(str) {
@@ -113,15 +203,18 @@ const I18N_RENDERER = {
     actFile: 'Acesso a Arquivos e Dados (File Access)',
     actLinks: 'Links Externos e Navegação (External Links)',
     actCode: 'Execução de Código e Scripts (Code Execution)',
+    actMedia: 'Microfone e Mídia (Media)',
     themeBtnLight: '☀️ Claro',
     themeBtnDark: '🌙 Escuro',
     proxyBtn: '🌐 Proxy',
+    proxyModes: { system: 'Sistema', mihomo: 'Mihomo', custom: 'Manual', direct: 'Direto' },
     langBtn: '🌐 PT-BR',
     fullSettingsBtn: '⚙ Abrir Configurações Completas e Atalhos…',
     badgeOff: '⚡ Auto-Allow: DESLIGADO',
     badgeAll: '⚡ Auto-Allow: TUDO',
     badgeOn: '⚡ Auto-Allow: LIGADO',
     badgePaused: '⚡ Auto-Allow: PAUSADO',
+    autoApprovedToast: (txt) => `Ação aprovada automaticamente: "${txt}"`,
     downloadCompleteTitle: 'Download Concluído',
     downloadFailedTitle: 'Falha no Download',
     openFolder: 'Abrir Pasta',
@@ -129,13 +222,46 @@ const I18N_RENDERER = {
     closeToast: 'Fechar',
     accountHubTitle: 'Central de Contas · Visão em Grade',
     openAccountHubTooltip: 'Abrir Visão em Grade de Contas (Central multissessão)',
+    gridBadge: 'Grade',
+    hubCountSummary: (profiles, groups) => `${profiles} contas · ${groups} grupos`,
+    emptySearchTitle: 'Nenhuma conta correspondente encontrada',
+    emptySearchSub: 'Tente outro termo de busca ou selecione outro grupo',
     allGroups: 'Todos os Grupos',
     searchAccountPlaceholder: 'Buscar por nome, finalidade ou grupo...',
     manageGroups: 'Gerenciar Grupos',
     feishuSyncBtn: 'Sincronizar Feishu',
+    feishuConfigBtnLabel: 'Config. Feishu',
     feishuSyncSettings: 'Configurações do Feishu',
+    feishuAutoSyncBadge: (m) => `Sincronização automática: a cada ${m} min`,
     feishuSyncNow: 'Sincronizar Agora',
     feishuSyncing: 'Sincronizando...',
+    sortByResetBtnLabel: 'Ordenar por Redefinição',
+    sortByResetTooltip: 'Ordenar contas pelo horário de redefinição (mais cedo à esquerda)',
+    sortSuccessToast: 'Contas ordenadas por horário de redefinição (mais cedo à esquerda no Dock)',
+    sortFailToast: (e) => `Falha ao ordenar: ${e}`,
+    exportSuccessToast: (n) => `Exportadas ${n} contas e configurações de proxy (sem credenciais ou chaves)`,
+    exportFailToast: (e) => `Falha ao exportar: ${e}`,
+    importSuccessToast: (n) => `${n} contas e configurações de proxy restauradas com sucesso!`,
+    importFailToast: (e) => `Falha ao importar: ${e}`,
+    feishuSyncSuccessToast: (n) => `Sincronização Feishu concluída: ${n} conta(s) atualizada(s)`,
+    feishuSavedToast: (n) => `Configuração Feishu salva e sincronizada: ${n} conta(s) atualizada(s)`,
+    feishuSyncWarnToast: (e) => `Aviso da sincronização Feishu: ${e}`,
+    feishuSyncFailToast: (e) => `Falha na sincronização Feishu: ${e}`,
+    keepOneAccountToast: 'Mantenha pelo menos uma conta',
+    changeIconAvatar: 'Alterar imagem do ícone…',
+    resetIconAvatar: 'Restaurar iniciais do ícone',
+    avatarUpdatedToast: 'Imagem do ícone atualizada com sucesso',
+    avatarResetToast: 'Ícone restaurado para as iniciais',
+    avatarErrorToast: (e) => `Não foi possível atualizar o ícone: ${e}`,
+    resetNow: 'Hora de redefinir',
+    resetInMins: (m) => `em ${m} min`,
+    resetInHours: (h, m) => (m > 0 ? `em ${h}h ${m}min` : `em ${h}h`),
+    resetInDays: (d, h) => (h > 0 ? `em ${d}d ${h}h` : `em ${d}d`),
+    usageLabelLine: (val, note) => `Uso: ${val}${note}`,
+    usageExhausted: ' (Cota esgotada)',
+    usageFree: ' (Cota livre)',
+    resetLabelLine: (dt) => `Redefinição: ${dt}`,
+    resetNotSynced: 'Redefinição: Não sincronizado',
     purposeLabel: 'Finalidade',
     noPurpose: 'Nenhuma finalidade definida',
     tokenResetLabel: 'Redefinição de Token',
@@ -163,6 +289,16 @@ const I18N_RENDERER = {
     exportConfigTooltip: 'Exportar todas as contas, filas de proxy e configurações para um arquivo .json',
     importConfigTooltip: 'Restaurar todas as contas e filas de proxy a partir de um backup .json',
     openDataDirTooltip: 'Abrir diretório local de dados do Muse (%APPDATA%\\Muse)',
+    dragDockTooltip: 'Arrastar barra para qualquer lugar (Duplo clique: centralizar embaixo · Botão direito: escolher lado)',
+    dockPositionLabel: 'Posição do Widget',
+    posBottom: 'Embaixo',
+    posTop: 'Em cima',
+    posLeft: 'Esquerda',
+    posRight: 'Direita',
+    posFree: 'Livre',
+    fullscreenBtn: 'Tela Cheia',
+    exitFullscreenBtn: 'Sair Tela Cheia',
+    fullscreenTooltip: 'Alternar Tela Cheia (F11 / Alt+Enter)',
   },
   en: {
     expandDock: 'Expand accounts dock',
@@ -198,15 +334,18 @@ const I18N_RENDERER = {
     actFile: 'File & Data Access (File Access)',
     actLinks: 'External Links & Navigation (External Links)',
     actCode: 'Code Execution & Scripts (Code Execution)',
+    actMedia: 'Microphone & Media (Media)',
     themeBtnLight: '☀️ Light',
     themeBtnDark: '🌙 Dark',
     proxyBtn: '🌐 Proxy',
-    langBtn: '🌐 EN / 中文',
+    proxyModes: { system: 'System', mihomo: 'Mihomo', custom: 'Manual', direct: 'Direct' },
+    langBtn: '🌐 EN',
     fullSettingsBtn: '⚙ Open Full Settings & Hotkeys…',
     badgeOff: '⚡ Auto Allow: OFF',
     badgeAll: '⚡ Auto Allow: ALL',
     badgeOn: '⚡ Auto Allow: ON',
     badgePaused: '⚡ Auto Allow: PAUSED',
+    autoApprovedToast: (txt) => `Auto-approved action: "${txt}"`,
     downloadCompleteTitle: 'Download Completed',
     downloadFailedTitle: 'Download Failed',
     openFolder: 'Open Folder',
@@ -214,13 +353,46 @@ const I18N_RENDERER = {
     closeToast: 'Close',
     accountHubTitle: 'Account Hub · Grid Overview',
     openAccountHubTooltip: 'Open Account Grid Overview (Multi-session hub)',
+    gridBadge: 'Grid',
+    hubCountSummary: (profiles, groups) => `${profiles} accounts · ${groups} groups`,
+    emptySearchTitle: 'No matching accounts found',
+    emptySearchSub: 'Try another search term or select another group',
     allGroups: 'All Groups',
     searchAccountPlaceholder: 'Search name, purpose, or group...',
     manageGroups: 'Manage Groups',
     feishuSyncBtn: 'Feishu Sync',
+    feishuConfigBtnLabel: 'Feishu Config',
     feishuSyncSettings: 'Feishu Settings',
+    feishuAutoSyncBadge: (m) => `Auto-sync every ${m} min`,
     feishuSyncNow: 'Sync Now',
     feishuSyncing: 'Syncing...',
+    sortByResetBtnLabel: 'Sort by Reset',
+    sortByResetTooltip: 'Sort accounts by token reset time (earliest on the left)',
+    sortSuccessToast: 'Accounts sorted by reset time (earliest on the left)',
+    sortFailToast: (e) => `Sort failed: ${e}`,
+    exportSuccessToast: (n) => `Exported ${n} accounts and proxy settings (without secrets)`,
+    exportFailToast: (e) => `Export failed: ${e}`,
+    importSuccessToast: (n) => `Restored ${n} accounts and proxy settings!`,
+    importFailToast: (e) => `Import failed: ${e}`,
+    feishuSyncSuccessToast: (n) => `Feishu sync completed: ${n} account(s) updated`,
+    feishuSavedToast: (n) => `Feishu settings saved and synced: ${n} account(s) updated`,
+    feishuSyncWarnToast: (e) => `Feishu sync warning: ${e}`,
+    feishuSyncFailToast: (e) => `Feishu sync failed: ${e}`,
+    keepOneAccountToast: 'Keep at least one account',
+    changeIconAvatar: 'Change icon image…',
+    resetIconAvatar: 'Reset icon to initials',
+    avatarUpdatedToast: 'Account icon image updated',
+    avatarResetToast: 'Account icon reset to initials',
+    avatarErrorToast: (e) => `Could not update icon: ${e}`,
+    resetNow: 'Reset due',
+    resetInMins: (m) => `in ${m} min`,
+    resetInHours: (h, m) => (m > 0 ? `in ${h}h ${m}m` : `in ${h}h`),
+    resetInDays: (d, h) => (h > 0 ? `in ${d}d ${h}h` : `in ${d}d`),
+    usageLabelLine: (val, note) => `Usage: ${val}${note}`,
+    usageExhausted: ' (Exhausted)',
+    usageFree: ' (Free)',
+    resetLabelLine: (dt) => `Reset: ${dt}`,
+    resetNotSynced: 'Reset: Not synced',
     purposeLabel: 'Purpose',
     noPurpose: 'No purpose specified',
     tokenResetLabel: 'Token Reset',
@@ -248,6 +420,16 @@ const I18N_RENDERER = {
     exportConfigTooltip: 'Export all accounts, proxy queues and settings to a .json file',
     importConfigTooltip: 'Restore all accounts and proxy queues from a .json backup',
     openDataDirTooltip: 'Open Muse local data directory (%APPDATA%\\Muse)',
+    dragDockTooltip: 'Drag dock anywhere (Double-click: reset bottom · Right-click: choose side)',
+    dockPositionLabel: 'Widget Position',
+    posBottom: 'Bottom',
+    posTop: 'Top',
+    posLeft: 'Left',
+    posRight: 'Right',
+    posFree: 'Free',
+    fullscreenBtn: 'Fullscreen',
+    exitFullscreenBtn: 'Exit Fullscreen',
+    fullscreenTooltip: 'Toggle Fullscreen (F11 / Alt+Enter)',
   },
   'zh-CN': {
     expandDock: '展开多账号栏',
@@ -283,15 +465,18 @@ const I18N_RENDERER = {
     actFile: '文件与数据访问 (File Access)',
     actLinks: '外部链接与窗口跳转 (External Links)',
     actCode: '代码执行与脚本运行 (Code Execution)',
+    actMedia: '麦克风与媒体权限 (Media)',
     themeBtnLight: '☀️ 浅色',
     themeBtnDark: '🌙 深色',
     proxyBtn: '🌐 网络代理',
-    langBtn: '🌐 中文 / EN',
+    proxyModes: { system: '系统', mihomo: 'Mihomo', custom: '手动', direct: '直连' },
+    langBtn: '🌐 中文',
     fullSettingsBtn: '⚙ 打开完整设置与快捷键…',
     badgeOff: '⚡ 自动同意: 关闭',
     badgeAll: '⚡ 自动同意: 全部',
     badgeOn: '⚡ 自动同意: 开启',
     badgePaused: '⚡ 自动同意: 暂停',
+    autoApprovedToast: (txt) => `已自动批准操作: "${txt}"`,
     downloadCompleteTitle: '下载已完成',
     downloadFailedTitle: '下载失败',
     openFolder: '打开所在文件夹',
@@ -299,13 +484,46 @@ const I18N_RENDERER = {
     closeToast: '关闭',
     accountHubTitle: '多账号管理中心 · 九宫格看板',
     openAccountHubTooltip: '打开九宫格账号管理看板 (全景视图)',
+    gridBadge: '九宫格',
+    hubCountSummary: (profiles, groups) => `${profiles} 个账号 · ${groups} 个群组`,
+    emptySearchTitle: '未找到匹配的账号',
+    emptySearchSub: '请尝试其他关键词或切换群组',
     allGroups: '全部群组',
     searchAccountPlaceholder: '搜索账号昵称、主要用途或群组...',
     manageGroups: '群组管理',
     feishuSyncBtn: '飞书同步',
+    feishuConfigBtnLabel: '飞书配置',
     feishuSyncSettings: '飞书同步配置',
+    feishuAutoSyncBadge: (m) => `自动同步已启用: 每 ${m} 分钟`,
     feishuSyncNow: '立即从飞书同步',
     feishuSyncing: '正在同步多维表格...',
+    sortByResetBtnLabel: '按重置时间排序',
+    sortByResetTooltip: '按 Token 重置时间升序排列账号（最早在左侧）',
+    sortSuccessToast: '已按重置时间排序（最早重置在左侧）',
+    sortFailToast: (e) => `排序失败: ${e}`,
+    exportSuccessToast: (n) => `已导出 ${n} 个账号与代理配置（不含凭据和密钥）`,
+    exportFailToast: (e) => `导出失败: ${e}`,
+    importSuccessToast: (n) => `已成功恢复 ${n} 个账号与代理配置！`,
+    importFailToast: (e) => `导入失败: ${e}`,
+    feishuSyncSuccessToast: (n) => `飞书同步完成: 已更新 ${n} 个账号`,
+    feishuSavedToast: (n) => `飞书配置已保存并同步: 更新 ${n} 个账号`,
+    feishuSyncWarnToast: (e) => `飞书同步警告: ${e}`,
+    feishuSyncFailToast: (e) => `飞书同步失败: ${e}`,
+    keepOneAccountToast: '请至少保留一个账号',
+    changeIconAvatar: '更换图标图片…',
+    resetIconAvatar: '恢复默认文字头像',
+    avatarUpdatedToast: '账号图标已更新',
+    avatarResetToast: '已恢复默认文字图标',
+    avatarErrorToast: (e) => `更新图标失败: ${e}`,
+    resetNow: '已到重置时间',
+    resetInMins: (m) => `${m} 分钟后`,
+    resetInHours: (h, m) => (m > 0 ? `${h} 小时 ${m} 分后` : `${h} 小时后`),
+    resetInDays: (d, h) => (h > 0 ? `${d} 天 ${h} 小时后` : `${d} 天后`),
+    usageLabelLine: (val, note) => `用量: ${val}${note}`,
+    usageExhausted: ' (已耗尽)',
+    usageFree: ' (空闲)',
+    resetLabelLine: (dt) => `重置: ${dt}`,
+    resetNotSynced: '重置: 未同步',
     purposeLabel: '主要用途',
     noPurpose: '未设定用途（点击编辑补充）',
     tokenResetLabel: 'Token 重置',
@@ -333,6 +551,16 @@ const I18N_RENDERER = {
     exportConfigTooltip: '导出当前所有账号与代理出口队列至 .json 备份文件',
     importConfigTooltip: '从 .json 备份文件一键恢复所有账号与代理配置',
     openDataDirTooltip: '打开本地数据与配置目录 (%APPDATA%\\Muse)',
+    dragDockTooltip: '拖动工具栏到任意位置（双击重置到底部 · 右键选择停靠方向）',
+    dockPositionLabel: '悬浮栏位置',
+    posBottom: '底部',
+    posTop: '顶部',
+    posLeft: '左侧',
+    posRight: '右侧',
+    posFree: '自由',
+    fullscreenBtn: '全屏模式',
+    exitFullscreenBtn: '退出全屏',
+    fullscreenTooltip: '切换全屏模式 (F11 / Alt+Enter)',
   },
 };
 
@@ -352,6 +580,38 @@ function applyLocale(locale) {
     }
   }
 }
+
+let isWindowFullscreen = false;
+let getDockPositionFn = () => 'bottom';
+let setDockPositionFn = null;
+
+function syncFullscreenButtonsUI() {
+  const t = getT();
+  const dockFsBtn = document.getElementById('acct-dock-fullscreen-btn');
+  if (dockFsBtn) {
+    dockFsBtn.replaceChildren(createSvgElement(isWindowFullscreen ? 'minimize' : 'maximize', 14));
+    dockFsBtn.title = t.fullscreenTooltip;
+    dockFsBtn.classList.toggle('active', !!isWindowFullscreen);
+  }
+  const popFsBtn = document.getElementById('acct-pop-fullscreen-btn');
+  if (popFsBtn) {
+    popFsBtn.replaceChildren(
+      createSvgElement(isWindowFullscreen ? 'minimize' : 'maximize', 13),
+      domEl('span', { text: isWindowFullscreen ? t.exitFullscreenBtn : t.fullscreenBtn })
+    );
+    popFsBtn.classList.toggle('active', !!isWindowFullscreen);
+  }
+}
+
+ipcRenderer.invoke('window:get-fullscreen').then((fs) => {
+  isWindowFullscreen = !!fs;
+  syncFullscreenButtonsUI();
+}).catch(() => {});
+
+ipcRenderer.on('window:fullscreen-changed', (_e, fs) => {
+  isWindowFullscreen = !!fs;
+  syncFullscreenButtonsUI();
+});
 
 
 function injectThemeStyles() {
@@ -662,8 +922,42 @@ function injectThemeStyles() {
     }
     .acct-pop-quick-actions {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
+    }
+    .acct-pop-pos-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .acct-pop-pos-pills {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .acct-pop-pos-pill {
+      padding: 5px 4px;
+      border-radius: 7px;
+      background: var(--pop-bg-body);
+      border: 1px solid var(--pop-border);
+      color: var(--pop-text-secondary);
+      font-size: clamp(10px, 3.1cqi, 11px);
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .acct-pop-pos-pill:hover {
+      background: var(--pop-bg-badge);
+      color: var(--pop-text-primary);
+    }
+    .acct-pop-pos-pill.active {
+      background: var(--pop-accent-blue);
+      border-color: var(--pop-accent-blue);
+      color: #ffffff;
     }
     .acct-pop-btn {
       width: 100%;
@@ -691,6 +985,11 @@ function injectThemeStyles() {
     }
     .acct-pop-btn:active {
       transform: scale(0.98);
+    }
+    .acct-pop-btn.active {
+      background: var(--pop-accent-blue);
+      border-color: var(--pop-accent-blue);
+      color: #ffffff;
     }
     .acct-pop-btn.primary {
       padding: 9px 12px;
@@ -844,6 +1143,18 @@ function injectThemeStyles() {
       color: #2563eb !important;
       background: rgba(37, 99, 235, 0.14) !important;
     }
+    [data-ui-theme="light"] .acct-dock-drag-handle {
+      color: #64748b !important;
+    }
+    [data-ui-theme="light"] .acct-dock-drag-handle:hover {
+      color: #0f172a !important;
+      background: rgba(15, 23, 42, 0.06) !important;
+    }
+    [data-ui-theme="light"] .acct-dock-add-btn.active {
+      color: #2563eb !important;
+      background: rgba(37, 99, 235, 0.14) !important;
+      border-color: rgba(37, 99, 235, 0.35) !important;
+    }
     [data-ui-theme="light"] .acct-dock-list {
       scrollbar-width: none !important;
       -ms-overflow-style: none !important;
@@ -944,7 +1255,7 @@ function applyTheme(theme) {
   const themeBtn = document.getElementById('acct-dock-theme-toggle');
   if (themeBtn) {
     const t = getT();
-    themeBtn.innerHTML = currentTheme === 'light' ? uiIcon('sun', 14) : uiIcon('moon', 14);
+    themeBtn.replaceChildren(createSvgElement(currentTheme === 'light' ? 'sun' : 'moon', 14));
     themeBtn.title = currentTheme === 'light' ? t.themeLightTooltip : t.themeDarkTooltip;
   }
 }
@@ -1281,6 +1592,7 @@ ipcRenderer.on('muse-export:scrape', async () => {
 
 // ---- Automation On-Screen Widget & Auto-Approval Engine --------------------
 (function initAutomationEngine() {
+  if (window.top !== window) return;
   if (window.__museAutomationInjected) return;
   window.__museAutomationInjected = true;
 
@@ -1323,27 +1635,28 @@ ipcRenderer.on('muse-export:scrape', async () => {
   let widgetContainer = null;
   let panelContainer = null;
 
-  let toastTimer = null;
   function showToast(text, iconName = 'zap') {
-    let toast = document.getElementById('acct-toast');
-    if (!toast) {
-      toast = document.createElement('div');
-      toast.id = 'acct-toast';
-      document.body.appendChild(toast);
-    }
-    toast.innerHTML = `${uiIcon(iconName, 14)}<span></span>`;
-    toast.querySelector('span').textContent = stripLeadingIcon(text);
-    toast.style.opacity = '1';
-    toast.style.transform = 'translateY(0)';
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toast.style.opacity = '0';
-      toast.style.transform = 'translateY(10px)';
-    }, 3000);
+    showMuseToast(text, { id: 'acct-toast', icon: iconName });
   }
 
   // --- Integrated Settings & Auto-Allow Center ---
   let popoverContainer = null;
+  let cachedProxyBadgeMode = '';
+
+  function refreshProxyModeSummary() {
+    Promise.all([
+      ipcRenderer.invoke('mihomo:get-config').catch(() => null),
+      ipcRenderer.invoke('proxy-get').catch(() => null),
+    ]).then(([mCfg, pCfg]) => {
+      const next = (mCfg && mCfg.enabled) ? 'mihomo' : ((pCfg && pCfg.mode) || 'system');
+      if (next !== cachedProxyBadgeMode) {
+        cachedProxyBadgeMode = next;
+        if (popoverContainer && popoverContainer.style.display === 'flex') {
+          renderSettingsPopoverContent();
+        }
+      }
+    }).catch(() => {});
+  }
 
   function ensureSettingsPopover() {
     if (popoverContainer && popoverContainer.parentNode) return popoverContainer;
@@ -1352,6 +1665,8 @@ ipcRenderer.on('muse-export:scrape', async () => {
 
     popoverContainer = document.createElement('div');
     popoverContainer.id = 'acct-settings-pop';
+    popoverContainer.setAttribute('role', 'dialog');
+    popoverContainer.setAttribute('aria-modal', 'false');
     parent.appendChild(popoverContainer);
 
     document.addEventListener('click', (e) => {
@@ -1377,33 +1692,54 @@ ipcRenderer.on('muse-export:scrape', async () => {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const popWidth = Math.min(pop.offsetWidth || 320, vw - margin * 2);
+    const popHeight = Math.min(pop.offsetHeight || 380, vh - margin * 2);
+    const pos = typeof getDockPositionFn === 'function' ? getDockPositionFn() : 'bottom';
 
     if (settingsBtn) {
       const rect = settingsBtn.getBoundingClientRect();
+      if (pos === 'left' && vw - rect.right - 10 - margin >= popWidth) {
+        const left = rect.right + 10;
+        const top = Math.max(margin, Math.min(vh - popHeight - margin, rect.bottom - popHeight));
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.bottom = 'auto';
+        pop.style.top = `${Math.round(top)}px`;
+        pop.style.maxHeight = `${Math.round(Math.min(520, vh - top - margin))}px`;
+        return;
+      }
+      if (pos === 'right' && rect.left - 10 - margin >= popWidth) {
+        const left = rect.left - popWidth - 10;
+        const top = Math.max(margin, Math.min(vh - popHeight - margin, rect.bottom - popHeight));
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.bottom = 'auto';
+        pop.style.top = `${Math.round(top)}px`;
+        pop.style.maxHeight = `${Math.round(Math.min(520, vh - top - margin))}px`;
+        return;
+      }
+
       const preferredLeft = rect.right - popWidth;
       const left = Math.max(margin, Math.min(vw - popWidth - margin, preferredLeft));
       const spaceAbove = rect.top - margin - 8;
       const spaceBelow = vh - rect.bottom - margin - 8;
 
       pop.style.left = `${Math.round(left)}px`;
-      if (spaceAbove >= 260 || spaceAbove >= spaceBelow) {
+      if ((pos !== 'top' && spaceAbove >= 260) || spaceAbove >= spaceBelow) {
         const bottom = Math.max(margin, vh - rect.top + 8);
         const availH = Math.max(200, vh - bottom - margin);
         pop.style.top = 'auto';
         pop.style.bottom = `${Math.round(bottom)}px`;
-        pop.style.maxHeight = `${Math.round(Math.min(500, availH))}px`;
+        pop.style.maxHeight = `${Math.round(Math.min(520, availH))}px`;
       } else {
         const top = Math.max(margin, rect.bottom + 8);
         const availH = Math.max(200, vh - top - margin);
         pop.style.bottom = 'auto';
         pop.style.top = `${Math.round(top)}px`;
-        pop.style.maxHeight = `${Math.round(Math.min(500, availH))}px`;
+        pop.style.maxHeight = `${Math.round(Math.min(520, availH))}px`;
       }
     } else {
       pop.style.left = `${margin}px`;
       pop.style.bottom = `${margin}px`;
       pop.style.top = 'auto';
-      pop.style.maxHeight = `${Math.round(Math.min(500, vh - margin * 2))}px`;
+      pop.style.maxHeight = `${Math.round(Math.min(520, vh - margin * 2))}px`;
     }
   }
 
@@ -1416,6 +1752,7 @@ ipcRenderer.on('muse-export:scrape', async () => {
       renderSettingsPopoverContent();
       pop.style.display = 'flex';
       positionSettingsPopover(pop);
+      refreshProxyModeSummary();
     }
   }
 
@@ -1436,11 +1773,20 @@ ipcRenderer.on('muse-export:scrape', async () => {
     return { cls: 'paused', text: t.badgePaused, borderColor: '#f59e0b' };
   }
 
-  function formatLabelWithSub(text) {
+  function buildLabelWithSubNode(text) {
+    const span = document.createElement('span');
     const str = String(text || '');
     const m = str.match(/^(.*?)(\s*\([^)]+\))$/);
-    if (!m) return str;
-    return `${m[1]}<span class="acct-sub">${m[2]}</span>`;
+    if (!m) {
+      span.textContent = str;
+      return span;
+    }
+    span.appendChild(document.createTextNode(m[1]));
+    const sub = document.createElement('span');
+    sub.className = 'acct-sub';
+    sub.textContent = m[2];
+    span.appendChild(sub);
+    return span;
   }
 
   function splitTitleSubtitle(text) {
@@ -1448,6 +1794,21 @@ ipcRenderer.on('muse-export:scrape', async () => {
     const m = str.match(/^(.*?)\s*(\([^)]+\))$/);
     if (!m) return { main: str, sub: '' };
     return { main: m[1].trim(), sub: m[2].trim() };
+  }
+
+  function makePopoverSwitchRow({ id, checked, labelText, iconName = '', onChange }) {
+    const input = domEl('input', { type: 'checkbox', id });
+    input.checked = !!checked;
+    input.onchange = (e) => onChange(e.target.checked);
+
+    const labelChildren = [];
+    if (iconName) labelChildren.push(createSvgElement(iconName, 14));
+    labelChildren.push(buildLabelWithSubNode(labelText));
+
+    return domEl('label', { className: 'acct-pop-control-row' },
+      domEl('span', { className: 'acct-pop-control-label' }, ...labelChildren),
+      domEl('span', { className: 'acct-pop-switch' }, input, domEl('span', { className: 'acct-pop-slider' }))
+    );
   }
 
   function renderSettingsPopoverContent() {
@@ -1459,188 +1820,198 @@ ipcRenderer.on('muse-export:scrape', async () => {
     const meta = getAutoBadgeMeta();
     const autoHeading = splitTitleSubtitle(t.autoAllowTitle);
 
-    pop.innerHTML = `
-      <header class="acct-popover-header">
-        <div class="acct-popover-title">
-          ${uiIcon('settings', 16)}
-          <span>${stripLeadingIcon(t.popoverTitle)}</span>
-        </div>
-        <button class="acct-popover-close" id="acct-pop-close-btn" title="${t.closeToast}" aria-label="${t.closeToast}">${uiIcon('close', 15)}</button>
-      </header>
+    const closeBtn = domEl('button', {
+      className: 'acct-popover-close',
+      id: 'acct-pop-close-btn',
+      title: t.closeToast,
+      attrs: { 'aria-label': t.closeToast },
+    }, createSvgElement('close', 15));
+    closeBtn.onclick = () => { pop.style.display = 'none'; };
 
-      <div class="acct-pop-body">
-        <!-- Aprovação Automática -->
-        <section class="acct-pop-card">
-          <div class="acct-pop-card-header">
-            <div class="acct-pop-card-title-group">
-              ${uiIcon('shield', 15)}
-              <div>
-                <div class="acct-pop-card-title">${autoHeading.main}</div>
-                ${autoHeading.sub ? `<div class="acct-pop-card-subtitle">${autoHeading.sub}</div>` : ''}
-              </div>
-            </div>
-            <div class="acct-pop-badge ${meta.cls}">
-              ${uiIcon('zap', 11)}
-              <span>${stripLeadingIcon(meta.text)}</span>
-            </div>
-          </div>
+    const headerEl = domEl('header', { className: 'acct-popover-header' },
+      domEl('div', { className: 'acct-popover-title' },
+        createSvgElement('settings', 16),
+        domEl('span', { text: stripLeadingIcon(t.popoverTitle) })
+      ),
+      closeBtn
+    );
 
-          <div class="acct-pop-list">
-            <label class="acct-pop-control-row">
-              <span class="acct-pop-control-label">
-                <span>${formatLabelWithSub(t.masterSwitch)}</span>
-              </span>
-              <span class="acct-pop-switch">
-                <input type="checkbox" id="acct-pop-chk-master" ${autoState.enabled ? 'checked' : ''}>
-                <span class="acct-pop-slider"></span>
-              </span>
-            </label>
+    const cardTitleWrap = domEl('div', {},
+      domEl('div', { className: 'acct-pop-card-title', text: autoHeading.main }),
+      autoHeading.sub ? domEl('div', { className: 'acct-pop-card-subtitle', text: autoHeading.sub }) : null
+    );
 
-            <label class="acct-pop-control-row">
-              <span class="acct-pop-control-label">
-                <span>${formatLabelWithSub(t.allowAll)}</span>
-              </span>
-              <span class="acct-pop-switch">
-                <input type="checkbox" id="acct-pop-chk-allowall" ${autoState.autoAllowAll ? 'checked' : ''}>
-                <span class="acct-pop-slider"></span>
-              </span>
-            </label>
+    const cardHeader = domEl('div', { className: 'acct-pop-card-header' },
+      domEl('div', { className: 'acct-pop-card-title-group' },
+        createSvgElement('shield', 15),
+        cardTitleWrap
+      ),
+      domEl('div', { className: `acct-pop-badge ${meta.cls}` },
+        createSvgElement('zap', 11),
+        domEl('span', { text: stripLeadingIcon(meta.text) })
+      )
+    );
 
-            <label class="acct-pop-control-row">
-              <span class="acct-pop-control-label">
-                ${uiIcon('globe', 14)}
-                <span>${formatLabelWithSub(t.enableOnSite(hostname))}</span>
-              </span>
-              <span class="acct-pop-switch">
-                <input type="checkbox" id="acct-pop-chk-site" ${siteAllowed ? 'checked' : ''}>
-                <span class="acct-pop-slider"></span>
-              </span>
-            </label>
-          </div>
+    const mainList = domEl('div', { className: 'acct-pop-list' },
+      makePopoverSwitchRow({
+        id: 'acct-pop-chk-master',
+        checked: autoState.enabled,
+        labelText: t.masterSwitch,
+        onChange: (checked) => ipcRenderer.invoke('automation-set', { enabled: checked }),
+      }),
+      makePopoverSwitchRow({
+        id: 'acct-pop-chk-allowall',
+        checked: autoState.autoAllowAll,
+        labelText: t.allowAll,
+        onChange: (checked) => ipcRenderer.invoke('automation-set', checked && !autoState.enabled ? { autoAllowAll: true, enabled: true } : { autoAllowAll: checked }),
+      }),
+      makePopoverSwitchRow({
+        id: 'acct-pop-chk-site',
+        checked: siteAllowed,
+        labelText: t.enableOnSite(hostname),
+        iconName: 'globe',
+        onChange: (checked) => ipcRenderer.invoke('automation-toggle-site', hostname, checked),
+      })
+    );
 
-          <hr class="acct-pop-divider" />
+    const scopeList = domEl('div', { className: 'acct-pop-list acct-pop-scope-list' },
+      makePopoverSwitchRow({
+        id: 'acct-pop-act-connectors',
+        checked: isActionAllowed('connectors'),
+        labelText: t.actConnectors,
+        iconName: 'plug',
+        onChange: (checked) => ipcRenderer.invoke('automation-set-site-action', hostname, 'connectors', checked),
+      }),
+      makePopoverSwitchRow({
+        id: 'acct-pop-act-file',
+        checked: isActionAllowed('file_access'),
+        labelText: t.actFile,
+        iconName: 'file',
+        onChange: (checked) => ipcRenderer.invoke('automation-set-site-action', hostname, 'file_access', checked),
+      }),
+      makePopoverSwitchRow({
+        id: 'acct-pop-act-links',
+        checked: isActionAllowed('external_links'),
+        labelText: t.actLinks,
+        iconName: 'external',
+        onChange: (checked) => ipcRenderer.invoke('automation-set-site-action', hostname, 'external_links', checked),
+      }),
+      makePopoverSwitchRow({
+        id: 'acct-pop-act-code',
+        checked: isActionAllowed('code_execution'),
+        labelText: t.actCode,
+        iconName: 'code',
+        onChange: (checked) => ipcRenderer.invoke('automation-set-site-action', hostname, 'code_execution', checked),
+      }),
+      makePopoverSwitchRow({
+        id: 'acct-pop-act-media',
+        checked: isActionAllowed('media_permissions'),
+        labelText: t.actMedia,
+        iconName: 'mic',
+        onChange: (checked) => ipcRenderer.invoke('automation-set-site-action', hostname, 'media_permissions', checked),
+      })
+    );
 
-          <div class="acct-pop-section-label">${t.actionScope}</div>
-          <div class="acct-pop-list acct-pop-scope-list">
-            <label class="acct-pop-control-row">
-              <span class="acct-pop-control-label">
-                ${uiIcon('plug', 14)}
-                <span>${formatLabelWithSub(t.actConnectors)}</span>
-              </span>
-              <span class="acct-pop-switch">
-                <input type="checkbox" id="acct-pop-act-connectors" ${isActionAllowed('connectors') ? 'checked' : ''}>
-                <span class="acct-pop-slider"></span>
-              </span>
-            </label>
+    const autoCard = domEl('section', { className: 'acct-pop-card' },
+      cardHeader,
+      mainList,
+      domEl('hr', { className: 'acct-pop-divider' }),
+      domEl('div', { className: 'acct-pop-section-label', text: t.actionScope }),
+      scopeList
+    );
 
-            <label class="acct-pop-control-row">
-              <span class="acct-pop-control-label">
-                ${uiIcon('file', 14)}
-                <span>${formatLabelWithSub(t.actFile)}</span>
-              </span>
-              <span class="acct-pop-switch">
-                <input type="checkbox" id="acct-pop-act-file" ${isActionAllowed('file_access') ? 'checked' : ''}>
-                <span class="acct-pop-slider"></span>
-              </span>
-            </label>
-
-            <label class="acct-pop-control-row">
-              <span class="acct-pop-control-label">
-                ${uiIcon('external', 14)}
-                <span>${formatLabelWithSub(t.actLinks)}</span>
-              </span>
-              <span class="acct-pop-switch">
-                <input type="checkbox" id="acct-pop-act-links" ${isActionAllowed('external_links') ? 'checked' : ''}>
-                <span class="acct-pop-slider"></span>
-              </span>
-            </label>
-
-            <label class="acct-pop-control-row">
-              <span class="acct-pop-control-label">
-                ${uiIcon('code', 14)}
-                <span>${formatLabelWithSub(t.actCode)}</span>
-              </span>
-              <span class="acct-pop-switch">
-                <input type="checkbox" id="acct-pop-act-code" ${isActionAllowed('code_execution') ? 'checked' : ''}>
-                <span class="acct-pop-slider"></span>
-              </span>
-            </label>
-          </div>
-        </section>
-
-        <!-- Botões Rápidos -->
-        <div class="acct-pop-quick-actions">
-          <button class="acct-pop-btn" id="acct-pop-theme-btn">
-            ${uiIcon(currentTheme === 'light' ? 'sun' : 'moon', 13)}
-            <span>${stripLeadingIcon(currentTheme === 'light' ? t.themeBtnLight : t.themeBtnDark)}</span>
-          </button>
-          <button class="acct-pop-btn" id="acct-pop-proxy-btn">
-            ${uiIcon('globe', 13)}
-            <span>${stripLeadingIcon(t.proxyBtn)}</span>
-          </button>
-          <button class="acct-pop-btn" id="acct-pop-lang-btn">
-            ${uiIcon('globe', 13)}
-            <span>${currentLocale === 'pt-BR' ? 'PT-BR' : currentLocale === 'en' ? 'EN' : '中文'}</span>
-          </button>
-        </div>
-
-        <!-- Botão Principal -->
-        <button class="acct-pop-btn primary" id="acct-pop-full-settings">
-          ${uiIcon('settings', 14)}
-          <span>${stripLeadingIcon(t.fullSettingsBtn)}</span>
-        </button>
-      </div>
-    `;
-
-    // 绑定事件
-    pop.querySelector('#acct-pop-close-btn').onclick = () => { pop.style.display = 'none'; };
-
-    pop.querySelector('#acct-pop-chk-master').onchange = (e) => {
-      ipcRenderer.invoke('automation-set', { enabled: e.target.checked });
-    };
-
-    pop.querySelector('#acct-pop-chk-allowall').onchange = (e) => {
-      const checked = e.target.checked;
-      ipcRenderer.invoke('automation-set', checked && !autoState.enabled ? { autoAllowAll: true, enabled: true } : { autoAllowAll: checked });
-    };
-
-    pop.querySelector('#acct-pop-chk-site').onchange = (e) => {
-      ipcRenderer.invoke('automation-toggle-site', hostname, e.target.checked);
-    };
-
-    pop.querySelector('#acct-pop-act-connectors').onchange = (e) => {
-      ipcRenderer.invoke('automation-set-site-action', hostname, 'connectors', e.target.checked);
-    };
-    pop.querySelector('#acct-pop-act-file').onchange = (e) => {
-      ipcRenderer.invoke('automation-set-site-action', hostname, 'file_access', e.target.checked);
-    };
-    pop.querySelector('#acct-pop-act-links').onchange = (e) => {
-      ipcRenderer.invoke('automation-set-site-action', hostname, 'external_links', e.target.checked);
-    };
-    pop.querySelector('#acct-pop-act-code').onchange = (e) => {
-      ipcRenderer.invoke('automation-set-site-action', hostname, 'code_execution', e.target.checked);
-    };
-
-    pop.querySelector('#acct-pop-theme-btn').onclick = () => {
+    const themeBtn = domEl('button', { className: 'acct-pop-btn', id: 'acct-pop-theme-btn', type: 'button' },
+      createSvgElement(currentTheme === 'light' ? 'sun' : 'moon', 13),
+      domEl('span', { text: stripLeadingIcon(currentTheme === 'light' ? t.themeBtnLight : t.themeBtnDark) })
+    );
+    themeBtn.onclick = () => {
       const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
       ipcRenderer.invoke('theme-set', nextTheme).catch(() => {});
     };
 
-    pop.querySelector('#acct-pop-proxy-btn').onclick = () => {
+    const proxyModeText = cachedProxyBadgeMode && t.proxyModes && t.proxyModes[cachedProxyBadgeMode]
+      ? `${stripLeadingIcon(t.proxyBtn)} · ${t.proxyModes[cachedProxyBadgeMode]}`
+      : stripLeadingIcon(t.proxyBtn);
+    const proxyBtn = domEl('button', { className: 'acct-pop-btn', id: 'acct-pop-proxy-btn', type: 'button', title: proxyModeText },
+      createSvgElement('globe', 13),
+      domEl('span', { text: proxyModeText })
+    );
+    proxyBtn.onclick = () => {
       ipcRenderer.invoke('open-settings', 'tab-proxy');
       pop.style.display = 'none';
     };
 
-    pop.querySelector('#acct-pop-lang-btn').onclick = () => {
+    const langBtn = domEl('button', { className: 'acct-pop-btn', id: 'acct-pop-lang-btn', type: 'button' },
+      createSvgElement('globe', 13),
+      domEl('span', { text: currentLocale === 'pt-BR' ? 'PT-BR' : currentLocale === 'en' ? 'EN' : '中文' })
+    );
+    langBtn.onclick = () => {
       const nextLocale = currentLocale === 'pt-BR' ? 'en' : currentLocale === 'en' ? 'zh-CN' : 'pt-BR';
       ipcRenderer.invoke('locale-set', nextLocale).catch(() => {});
       pop.style.display = 'none';
     };
 
-    pop.querySelector('#acct-pop-full-settings').onclick = () => {
+    const fsBtn = domEl('button', {
+      className: 'acct-pop-btn' + (isWindowFullscreen ? ' active' : ''),
+      id: 'acct-pop-fullscreen-btn',
+      type: 'button',
+      title: t.fullscreenTooltip,
+    },
+      createSvgElement(isWindowFullscreen ? 'minimize' : 'maximize', 13),
+      domEl('span', { text: isWindowFullscreen ? t.exitFullscreenBtn : t.fullscreenBtn })
+    );
+    fsBtn.onclick = () => {
+      ipcRenderer.invoke('window:toggle-fullscreen').then((res) => {
+        if (res && typeof res.fullScreen === 'boolean') {
+          isWindowFullscreen = res.fullScreen;
+          syncFullscreenButtonsUI();
+        }
+      }).catch(() => {});
+    };
+
+    const quickActions = domEl('div', { className: 'acct-pop-quick-actions' }, themeBtn, proxyBtn, langBtn, fsBtn);
+
+    const curDockPos = typeof getDockPositionFn === 'function' ? getDockPositionFn() : 'bottom';
+    const posPills = domEl('div', { className: 'acct-pop-pos-pills' },
+      ...[
+        { id: 'bottom', label: t.posBottom },
+        { id: 'top', label: t.posTop },
+        { id: 'left', label: t.posLeft },
+        { id: 'right', label: t.posRight },
+        { id: 'free', label: t.posFree },
+      ].map((opt) => {
+        const pill = domEl('button', {
+          type: 'button',
+          className: 'acct-pop-pos-pill' + (curDockPos === opt.id ? ' active' : ''),
+          text: opt.label,
+          attrs: { 'data-pos-opt': opt.id },
+        });
+        pill.onclick = () => {
+          if (typeof setDockPositionFn === 'function') {
+            setDockPositionFn(opt.id);
+            renderSettingsPopoverContent();
+            requestAnimationFrame(() => positionSettingsPopover(pop));
+          }
+        };
+        return pill;
+      })
+    );
+    const posCard = domEl('section', { className: 'acct-pop-card acct-pop-pos-group' },
+      domEl('div', { className: 'acct-pop-section-label', text: t.dockPositionLabel, attrs: { style: 'margin-bottom: 2px;' } }),
+      posPills
+    );
+
+    const fullBtn = domEl('button', { className: 'acct-pop-btn primary', id: 'acct-pop-full-settings', type: 'button' },
+      createSvgElement('settings', 14),
+      domEl('span', { text: stripLeadingIcon(t.fullSettingsBtn) })
+    );
+    fullBtn.onclick = () => {
       ipcRenderer.invoke('open-settings');
       pop.style.display = 'none';
     };
+
+    const bodyEl = domEl('div', { className: 'acct-pop-body' }, autoCard, posCard, quickActions, fullBtn);
+    pop.replaceChildren(headerEl, bodyEl);
   }
 
   window.__museRenderSettingsPopoverContent = renderSettingsPopoverContent;
@@ -1653,9 +2024,10 @@ ipcRenderer.on('muse-export:scrape', async () => {
       dot.style.background = meta.borderColor;
       dot.title = meta.text;
     }
-    // 如果 Popover 处于打开状态，同步更新内容
+    // 如果 Popover 处于打开状态，同步更新内容并保持位置适配
     if (popoverContainer && popoverContainer.style.display === 'flex') {
       renderSettingsPopoverContent();
+      positionSettingsPopover(popoverContainer);
     }
   }
 
@@ -1727,7 +2099,7 @@ ipcRenderer.on('muse-export:scrape', async () => {
         btn.__museAutoHandled = true;
         try {
           btn.click();
-          showToast(`⚡ Ação aprovada automaticamente: "${txt}"`);
+          showToast(getT().autoApprovedToast(txt));
         } catch (e) {
           /* ignore click failure */
         }
@@ -1781,6 +2153,16 @@ ipcRenderer.on('muse-export:scrape', async () => {
   } else {
     startObserver();
   }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && popoverContainer && popoverContainer.style.display === 'flex') {
+      popoverContainer.style.display = 'none';
+    }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === ',' || e.key === '<' || e.code === 'Comma')) {
+      e.preventDefault();
+      toggleSettingsPopover();
+    }
+  });
 })();
 
 // Floating export button removed per user request to free up page space.
@@ -1788,11 +2170,31 @@ function injectExportButton() {}
 
 // ---- Multi-Account Quick Dock -----------------------------------------------
 (function initAccountDock() {
+  if (window.top !== window) return;
+  const VALID_DOCK_POSITIONS = ['bottom', 'top', 'left', 'right', 'free'];
+  function normalizeDockPosition(raw) {
+    return VALID_DOCK_POSITIONS.includes(raw) ? raw : 'bottom';
+  }
+  function normalizeFreePos(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const x = Number(raw.x);
+    const y = Number(raw.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    return { x: Math.round(x), y: Math.round(y) };
+  }
+
   let isPinned = true;
+  let initialPos = 'bottom';
+  let initialFreePos = null;
   try {
     const saved = localStorage.getItem('acct_dock_pinned');
     if (saved !== null) {
       isPinned = saved === '1';
+    }
+    initialPos = normalizeDockPosition(localStorage.getItem('acct_dock_position'));
+    const rawFree = localStorage.getItem('acct_dock_free_pos');
+    if (rawFree) {
+      initialFreePos = normalizeFreePos(JSON.parse(rawFree));
     }
   } catch {}
 
@@ -1802,6 +2204,8 @@ function injectExportButton() {}
     switchingTargetId: null,
     pinned: isPinned,
     collapsed: !isPinned,
+    position: initialPos,
+    freePos: initialFreePos,
     accountGroups: ['默认群组'],
     feishu: null,
     hubOpen: false,
@@ -1815,13 +2219,107 @@ function injectExportButton() {}
   let activeModal = null;
   let collapseTimer = null;
   let isDraggingAccount = false;
+  let isDraggingDock = false;
   let draggedAccountId = null;
   let dragJustEndedAt = 0;
+
+  function getCollapseIconName() {
+    const pos = dockState.position || 'bottom';
+    if (pos === 'top') return dockState.collapsed ? 'chevronDown' : 'chevronUp';
+    if (pos === 'left') return dockState.collapsed ? 'chevronRight' : 'chevronLeft';
+    if (pos === 'right') return dockState.collapsed ? 'chevronLeft' : 'chevronRight';
+    return dockState.collapsed ? 'chevronUp' : 'chevronDown';
+  }
+
+  function applyFreeDockCoords(posObj) {
+    if (!dockContainer || dockState.position !== 'free') return;
+    const vw = window.innerWidth || 1000;
+    const vh = window.innerHeight || 700;
+    const rect = dockContainer.getBoundingClientRect();
+    const w = Math.max(80, rect.width || dockContainer.offsetWidth || 260);
+    const h = Math.max(40, rect.height || dockContainer.offsetHeight || 48);
+    const margin = 8;
+    const rawX = posObj && Number.isFinite(posObj.x) ? posObj.x : Math.round((vw - w) / 2);
+    const rawY = posObj && Number.isFinite(posObj.y) ? posObj.y : Math.round(vh - h - 14);
+    const x = Math.round(Math.max(margin, Math.min(vw - w - margin, rawX)));
+    const y = Math.round(Math.max(margin, Math.min(vh - h - margin, rawY)));
+    dockState.freePos = { x, y };
+    dockContainer.style.setProperty('left', `${x}px`, 'important');
+    dockContainer.style.setProperty('top', `${y}px`, 'important');
+    dockContainer.dataset.freeHalf = y < vh * 0.42 ? 'top' : 'bottom';
+  }
+
+  function applyDockPositionAttributes() {
+    if (!dockContainer) return;
+    const prevPos = dockContainer.dataset.pos;
+    const pos = normalizeDockPosition(dockState.position);
+    dockState.position = pos;
+    if (prevPos !== pos) {
+      dockContainer.classList.add('no-pos-transition');
+    }
+    dockContainer.dataset.pos = pos;
+    if (pos === 'free') {
+      applyFreeDockCoords(dockState.freePos);
+    } else {
+      dockContainer.style.removeProperty('left');
+      dockContainer.style.removeProperty('top');
+      delete dockContainer.dataset.freeHalf;
+    }
+    if (prevPos !== pos) {
+      void dockContainer.offsetWidth;
+      requestAnimationFrame(() => {
+        if (dockContainer) dockContainer.classList.remove('no-pos-transition');
+      });
+    }
+  }
+
+  function setDockPosition(nextPos, freePosOverride = null, persistMain = true) {
+    const normalized = normalizeDockPosition(nextPos);
+    if (normalized === 'free') {
+      const candidate = normalizeFreePos(freePosOverride) || dockState.freePos;
+      if (candidate) {
+        dockState.freePos = candidate;
+      } else if (dockContainer && dockContainer.isConnected) {
+        const rect = dockContainer.getBoundingClientRect();
+        dockState.freePos = { x: Math.round(rect.left), y: Math.round(rect.top) };
+      }
+    }
+    dockState.position = normalized;
+    if (freePosOverride) {
+      const normFp = normalizeFreePos(freePosOverride);
+      if (normFp) dockState.freePos = normFp;
+    } else if (dockState.position !== 'free') {
+      dockState.freePos = null;
+    }
+    try {
+      localStorage.setItem('acct_dock_position', dockState.position);
+      if (dockState.freePos) {
+        localStorage.setItem('acct_dock_free_pos', JSON.stringify(dockState.freePos));
+      } else {
+        localStorage.removeItem('acct_dock_free_pos');
+      }
+    } catch {}
+    applyDockPositionAttributes();
+    applyDockPinnedOffset(dockState.pinned);
+    updateDockSpace();
+    updateHeaderButtons();
+    if (persistMain) {
+      ipcRenderer.invoke('dock:set-position', {
+        position: dockState.position,
+        freePos: dockState.freePos,
+      }).catch(() => {});
+    }
+  }
+
+  getDockPositionFn = () => dockState.position;
+  setDockPositionFn = (pos, freePos) => setDockPosition(pos, freePos, true);
 
   function scheduleAutoCollapse(delay = 250) {
     if (collapseTimer) clearTimeout(collapseTimer);
     collapseTimer = setTimeout(() => {
-      if (!dockState.pinned && !dockState.hubOpen && !activeContextMenu && !activeModal && !isDraggingAccount && dockContainer) {
+      const pop = document.getElementById('acct-settings-pop');
+      const popOpen = !!(pop && pop.style.display === 'flex');
+      if (!dockState.pinned && !dockState.hubOpen && !popOpen && !activeContextMenu && !activeModal && !isDraggingAccount && !isDraggingDock && dockContainer) {
         dockState.collapsed = true;
         dockContainer.classList.add('collapsed');
         updateHeaderButtons();
@@ -1836,17 +2334,22 @@ function injectExportButton() {}
     }
   }
 
-  // 账号栏实际占用的底部空间 = 账号栏高度 + 10px (一行时账号栏高 52px, 正好是原来的固定值 62px; 两行约 92px)
+  // 账号栏实际占用的空间 = 高度或宽度 + 边距
   let _dockSpaceObserver = null;
   function updateDockSpace() {
     try {
       if (!dockContainer || !dockContainer.isConnected) return;
-      const h = dockContainer.offsetHeight;
-      if (!h) return;
-      const space = Math.max(62, Math.round(h + 10));
+      const pos = dockState.position || 'bottom';
+      const isVertical = pos === 'left' || pos === 'right';
+      const dim = isVertical ? dockContainer.offsetWidth : dockContainer.offsetHeight;
+      if (!dim) return;
+      const space = Math.max(58, Math.round(dim + 12));
       const root = document.documentElement;
       if (root.style.getPropertyValue('--muse-dock-space') !== space + 'px') {
         root.style.setProperty('--muse-dock-space', space + 'px');
+      }
+      if (pos === 'free') {
+        applyFreeDockCoords(dockState.freePos);
       }
       if (!_dockSpaceObserver && typeof ResizeObserver === 'function') {
         _dockSpaceObserver = new ResizeObserver(() => updateDockSpace());
@@ -1887,15 +2390,28 @@ function injectExportButton() {}
     try {
       const root = document.documentElement;
       const body = document.body;
-      if (root) {
-        if (pinned) root.classList.add('muse-dock-pinned');
-        else root.classList.remove('muse-dock-pinned');
+      const pos = dockState.position || 'bottom';
+      const classes = [
+        'muse-dock-pinned',
+        'muse-dock-pinned-bottom',
+        'muse-dock-pinned-top',
+        'muse-dock-pinned-left',
+        'muse-dock-pinned-right',
+      ];
+      for (const node of [root, body]) {
+        if (node) node.classList.remove(...classes);
       }
-      if (body) {
-        if (pinned) body.classList.add('muse-dock-pinned');
-        else body.classList.remove('muse-dock-pinned');
+      if (pinned && pos !== 'free') {
+        const edgeCls = `muse-dock-pinned-${pos}`;
+        for (const node of [root, body]) {
+          if (!node) continue;
+          if (pos === 'bottom') node.classList.add('muse-dock-pinned');
+          node.classList.add(edgeCls);
+        }
+        updateComposerOffset(pos === 'bottom');
+      } else {
+        updateComposerOffset(false);
       }
-      updateComposerOffset(pinned);
     } catch {}
   }
 
@@ -1905,7 +2421,7 @@ function injectExportButton() {}
     const collapseBtn = dockContainer.querySelector('.acct-dock-collapse-btn');
     if (collapseBtn) {
       collapseBtn.title = dockState.collapsed ? t.expandDock : t.collapseDock;
-      collapseBtn.innerHTML = uiIcon(dockState.collapsed ? 'chevronUp' : 'chevronDown', 13);
+      collapseBtn.replaceChildren(createSvgElement(getCollapseIconName(), 13));
     }
     const pinBtn = dockContainer.querySelector('.acct-dock-pin-btn');
     if (pinBtn) {
@@ -1916,6 +2432,7 @@ function injectExportButton() {}
         pinBtn.classList.remove('pinned');
       }
     }
+    syncFullscreenButtonsUI();
   }
 
   function closeContextMenu() {
@@ -1987,16 +2504,17 @@ function injectExportButton() {}
     if (!formatted) return '';
     const target = Date.parse(formatted.replace(/-/g, '/'));
     if (isNaN(target)) return '';
+    const t = getT();
     const diffMs = target - Date.now();
-    if (diffMs <= 0) return 'Hora de redefinir';
+    if (diffMs <= 0) return t.resetNow;
     const diffMins = Math.floor(diffMs / 60000);
-    if (diffMins < 60) return `em ${diffMins} min`;
+    if (diffMins < 60) return t.resetInMins(diffMins);
     const diffHours = Math.floor(diffMins / 60);
     const remMins = diffMins % 60;
-    if (diffHours < 24) return remMins > 0 ? `em ${diffHours}h ${remMins}min` : `em ${diffHours}h`;
+    if (diffHours < 24) return t.resetInHours(diffHours, remMins);
     const diffDays = Math.floor(diffHours / 24);
     const remHours = diffHours % 24;
-    return remHours > 0 ? `em ${diffDays}d ${remHours}h` : `em ${diffDays}d`;
+    return t.resetInDays(diffDays, remHours);
   }
 
   function injectDockStyles() {
@@ -2007,8 +2525,7 @@ function injectExportButton() {}
     style.id = 'acct-dock-styles';
     style.textContent = `
       #acct-dock {
-        /* 位置全部写死并加 !important (2026-11-22): 网站打开大面板/弹窗时, 其样式会给 body 末尾的
-           div 加 top:50% 等定位, 此前只写了 bottom, 账号栏因此被挤到屏幕中间 */
+        /* 位置全部写死并加 !important: 防止网站模态框样式挤压 dock */
         position: fixed !important;
         top: auto !important;
         right: auto !important;
@@ -2056,8 +2573,237 @@ function injectExportButton() {}
         transform: translateX(-50%) translateY(0);
         opacity: 1;
       }
-      /* 当底部多账号栏固定 (Pinned) 时，主界面向上避让，确保输入框与交互区完全不被遮挡。
-         避让高度跟随账号栏实际高度 (--muse-dock-space, 由脚本测量; 一行 62px, 两行约 92px) (2026-11-23) */
+      /* Top docked */
+      #acct-dock[data-pos="top"] {
+        top: 12px !important;
+        bottom: auto !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) translateY(0);
+      }
+      #acct-dock[data-pos="top"]::before {
+        top: auto;
+        bottom: -8px;
+      }
+      #acct-dock[data-pos="top"].collapsed {
+        transform: translateX(-50%) translateY(calc(-100% + 14px));
+      }
+      #acct-dock[data-pos="top"].collapsed:hover,
+      #acct-dock[data-pos="top"].pinned {
+        transform: translateX(-50%) translateY(0);
+      }
+      #acct-dock[data-pos="top"] .acct-dock-tooltip {
+        bottom: auto;
+        top: calc(100% + 10px);
+        transform: translateX(-50%) translateY(-4px);
+      }
+      #acct-dock[data-pos="top"] .acct-dock-item:hover .acct-dock-tooltip,
+      #acct-dock[data-pos="top"] .acct-dock-hub-btn:hover .acct-dock-tooltip {
+        transform: translateX(-50%) translateY(0);
+      }
+      /* Vertical docked (left / right) */
+      #acct-dock[data-pos="left"],
+      #acct-dock[data-pos="right"] {
+        top: 50% !important;
+        bottom: auto !important;
+        flex-direction: column;
+        padding: 12px 5px;
+        max-width: none;
+        max-height: calc(100vh - 32px);
+        transform: translateY(-50%) translateX(0);
+      }
+      #acct-dock[data-pos="left"] {
+        left: 12px !important;
+        right: auto !important;
+      }
+      #acct-dock[data-pos="right"] {
+        right: 12px !important;
+        left: auto !important;
+      }
+      #acct-dock[data-pos="left"]::before {
+        top: 0;
+        bottom: 0;
+        left: auto;
+        right: -8px;
+        width: 12px;
+        height: auto;
+      }
+      #acct-dock[data-pos="right"]::before {
+        top: 0;
+        bottom: 0;
+        right: auto;
+        left: -8px;
+        width: 12px;
+        height: auto;
+      }
+      #acct-dock[data-pos="left"].collapsed {
+        transform: translateY(-50%) translateX(calc(-100% + 14px));
+      }
+      #acct-dock[data-pos="right"].collapsed {
+        transform: translateY(-50%) translateX(calc(100% - 14px));
+      }
+      #acct-dock[data-pos="left"].collapsed:hover,
+      #acct-dock[data-pos="left"].pinned,
+      #acct-dock[data-pos="right"].collapsed:hover,
+      #acct-dock[data-pos="right"].pinned {
+        transform: translateY(-50%) translateX(0);
+      }
+      #acct-dock[data-pos="left"] .acct-dock-section,
+      #acct-dock[data-pos="right"] .acct-dock-section {
+        flex-direction: column;
+      }
+      #acct-dock[data-pos="left"] .acct-dock-divider,
+      #acct-dock[data-pos="right"] .acct-dock-divider {
+        width: 20px;
+        height: 1px;
+        margin: 6px 0;
+      }
+      #acct-dock[data-pos="left"] .acct-dock-list,
+      #acct-dock[data-pos="right"] .acct-dock-list {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: center;
+        max-width: none;
+        max-height: max(82px, calc(100vh - 300px));
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 3px 4px;
+        gap: 5px;
+      }
+      #acct-dock[data-pos="left"] .acct-dock-drop-indicator,
+      #acct-dock[data-pos="right"] .acct-dock-drop-indicator {
+        top: auto;
+        bottom: auto;
+        left: 0;
+        right: 0;
+        width: auto;
+        height: 3px;
+      }
+      #acct-dock[data-pos="left"] .acct-dock-drop-indicator.left,
+      #acct-dock[data-pos="right"] .acct-dock-drop-indicator.left {
+        top: -4px;
+        bottom: auto;
+      }
+      #acct-dock[data-pos="left"] .acct-dock-drop-indicator.right,
+      #acct-dock[data-pos="right"] .acct-dock-drop-indicator.right {
+        bottom: -4px;
+        top: auto;
+      }
+      #acct-dock[data-pos="left"] .acct-dock-item.active::before {
+        left: auto;
+        right: -4px;
+        top: 50%;
+        bottom: auto;
+        width: 3px;
+        height: 16px;
+        transform: translateY(-50%);
+      }
+      #acct-dock[data-pos="right"] .acct-dock-item.active::before {
+        right: auto;
+        left: -4px;
+        top: 50%;
+        bottom: auto;
+        width: 3px;
+        height: 16px;
+        transform: translateY(-50%);
+      }
+      #acct-dock[data-pos="left"] .acct-dock-tooltip {
+        left: calc(100% + 10px);
+        right: auto;
+        bottom: auto;
+        top: 50%;
+        transform: translateY(-50%) translateX(-4px);
+      }
+      #acct-dock[data-pos="right"] .acct-dock-tooltip {
+        right: calc(100% + 10px);
+        left: auto;
+        bottom: auto;
+        top: 50%;
+        transform: translateY(-50%) translateX(4px);
+      }
+      #acct-dock[data-pos="left"] .acct-dock-item:hover .acct-dock-tooltip,
+      #acct-dock[data-pos="left"] .acct-dock-hub-btn:hover .acct-dock-tooltip,
+      #acct-dock[data-pos="right"] .acct-dock-item:hover .acct-dock-tooltip,
+      #acct-dock[data-pos="right"] .acct-dock-hub-btn:hover .acct-dock-tooltip {
+        transform: translateY(-50%) translateX(0);
+      }
+      /* Free draggable position */
+      #acct-dock[data-pos="free"] {
+        right: auto !important;
+        bottom: auto !important;
+        transform: none !important;
+        transition: opacity 0.25s ease, box-shadow 0.2s ease;
+      }
+      #acct-dock[data-pos="free"]::before {
+        display: none;
+      }
+      #acct-dock[data-pos="free"].collapsed {
+        transform: none !important;
+        opacity: 0.45;
+      }
+      #acct-dock[data-pos="free"].collapsed:hover,
+      #acct-dock[data-pos="free"].pinned {
+        transform: none !important;
+        opacity: 1;
+      }
+      #acct-dock.collapsed.force-collapsed {
+        transform: translateX(-50%) translateY(calc(100% - 14px)) !important;
+        opacity: 0.72 !important;
+      }
+      #acct-dock[data-pos="top"].collapsed.force-collapsed {
+        transform: translateX(-50%) translateY(calc(-100% + 14px)) !important;
+        opacity: 0.72 !important;
+      }
+      #acct-dock[data-pos="left"].collapsed.force-collapsed {
+        transform: translateY(-50%) translateX(calc(-100% + 14px)) !important;
+        opacity: 0.72 !important;
+      }
+      #acct-dock[data-pos="right"].collapsed.force-collapsed {
+        transform: translateY(-50%) translateX(calc(100% - 14px)) !important;
+        opacity: 0.72 !important;
+      }
+      #acct-dock[data-pos="free"].collapsed.force-collapsed {
+        transform: none !important;
+        opacity: 0.45 !important;
+      }
+      #acct-dock[data-pos="free"][data-free-half="top"] .acct-dock-tooltip {
+        bottom: auto;
+        top: calc(100% + 10px);
+        transform: translateX(-50%) translateY(-4px);
+      }
+      #acct-dock[data-pos="free"][data-free-half="top"] .acct-dock-item:hover .acct-dock-tooltip,
+      #acct-dock[data-pos="free"][data-free-half="top"] .acct-dock-hub-btn:hover .acct-dock-tooltip {
+        transform: translateX(-50%) translateY(0);
+      }
+      #acct-dock.no-pos-transition {
+        transition: none !important;
+      }
+      #acct-dock.dragging-dock {
+        transition: none !important;
+        cursor: grabbing !important;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(96, 165, 250, 0.55) !important;
+      }
+      .acct-dock-drag-handle {
+        width: 22px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: grab;
+        color: rgba(255, 255, 255, 0.42);
+        border-radius: 6px;
+        transition: color 0.15s ease, background-color 0.15s ease;
+        flex-shrink: 0;
+        touch-action: none;
+      }
+      .acct-dock-drag-handle:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .acct-dock-drag-handle:active {
+        cursor: grabbing;
+      }
+      /* 当边缘多账号栏固定 (Pinned) 时，主界面自动避让，确保输入框与交互区不被遮挡 */
       html.muse-dock-pinned,
       html.muse-dock-pinned body {
         height: calc(100vh - var(--muse-dock-space, 62px)) !important;
@@ -2069,6 +2815,24 @@ function injectExportButton() {}
       html.muse-dock-pinned body > div:first-of-type {
         height: 100% !important;
         max-height: 100% !important;
+      }
+      html.muse-dock-pinned-top {
+        padding-top: var(--muse-dock-space, 62px) !important;
+        box-sizing: border-box !important;
+      }
+      html.muse-dock-pinned-top body,
+      html.muse-dock-pinned-left body,
+      html.muse-dock-pinned-right body {
+        height: 100% !important;
+        max-height: 100% !important;
+      }
+      html.muse-dock-pinned-left {
+        padding-left: var(--muse-dock-space, 62px) !important;
+        box-sizing: border-box !important;
+      }
+      html.muse-dock-pinned-right {
+        padding-right: var(--muse-dock-space, 62px) !important;
+        box-sizing: border-box !important;
       }
       .acct-dock-section {
         display: flex;
@@ -2164,7 +2928,7 @@ function injectExportButton() {}
         flex-wrap: wrap;
         align-content: flex-start;
         gap: 6px 3px;
-        max-width: calc(100vw - 180px);
+        max-width: calc(100vw - 320px);
         max-height: 82px; /* 2 × 34px + 6px 行距 + 上下各 4px 内边距 */
         overflow-x: hidden;
         overflow-y: auto;
@@ -2173,7 +2937,19 @@ function injectExportButton() {}
         scrollbar-width: none !important;
         -ms-overflow-style: none !important;
         flex: 0 1 auto;
-        min-width: 0;
+        min-width: 38px;
+      }
+      @media (max-width: 480px) {
+        #acct-dock:not([data-pos="left"]):not([data-pos="right"]) {
+          padding: 4px 8px;
+          max-width: calc(100vw - 16px);
+        }
+        #acct-dock:not([data-pos="left"]):not([data-pos="right"]) .acct-dock-divider {
+          margin: 0 3px;
+        }
+        #acct-dock:not([data-pos="left"]):not([data-pos="right"]) .acct-dock-list {
+          max-width: calc(100vw - 265px);
+        }
       }
       .acct-dock-list::-webkit-scrollbar {
         display: none !important;
@@ -2188,12 +2964,12 @@ function injectExportButton() {}
         display: flex;
         align-items: center;
         justify-content: center;
-        cursor: grab;
+        cursor: pointer;
         color: #fff;
         transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         flex-shrink: 0;
         user-select: none;
-        -webkit-user-drag: element;
+        touch-action: none;
       }
       .acct-dock-ring {
         position: absolute;
@@ -2421,6 +3197,20 @@ function injectExportButton() {}
       .acct-dock-list .acct-dock-tooltip {
         display: none !important;
       }
+      #acct-dock:not([data-pos="left"]):not([data-pos="right"]) .acct-dock-hub-btn .acct-dock-tooltip {
+        left: -4px;
+        transform: translateX(0) translateY(4px);
+      }
+      #acct-dock[data-pos="top"] .acct-dock-hub-btn .acct-dock-tooltip,
+      #acct-dock[data-pos="free"][data-free-half="top"] .acct-dock-hub-btn .acct-dock-tooltip {
+        left: -4px;
+        transform: translateX(0) translateY(-4px);
+      }
+      #acct-dock:not([data-pos="left"]):not([data-pos="right"]) .acct-dock-hub-btn:hover .acct-dock-tooltip {
+        opacity: 1;
+        visibility: visible;
+        transform: translateX(0) translateY(0);
+      }
       .acct-dock-item:hover .acct-dock-tooltip,
       .acct-dock-hub-btn:hover .acct-dock-tooltip {
         opacity: 1;
@@ -2462,10 +3252,16 @@ function injectExportButton() {}
       .acct-dock-add-btn:active {
         transform: scale(0.94);
       }
+      .acct-dock-add-btn.active {
+        background: rgba(59, 130, 246, 0.24);
+        border-color: rgba(96, 165, 250, 0.6);
+        color: #93c5fd;
+      }
       .acct-dock-add-btn:focus-visible,
       .acct-dock-hub-btn:focus-visible,
       .acct-dock-pin-btn:focus-visible,
-      .acct-dock-collapse-btn:focus-visible {
+      .acct-dock-collapse-btn:focus-visible,
+      .acct-dock-drag-handle:focus-visible {
         outline: 2px solid #3b82f6;
         outline-offset: 2px;
       }
@@ -3336,29 +4132,8 @@ function injectExportButton() {}
     }, 50);
   }
 
-  let hubToastTimer = null;
   function showToast(msg, type) {
-    let tEl = document.getElementById('hub-toast');
-    if (!tEl) {
-      tEl = document.createElement('div');
-      tEl.id = 'hub-toast';
-      document.body.appendChild(tEl);
-    }
-    const textStr = String(msg || '');
-    const inferredType = type || (/falha|erro|aviso|failed|error/i.test(textStr) ? 'error' : (/concluíd|restaurad|exportad|ordenad|salva|sucesso/i.test(textStr) ? 'success' : 'info'));
-    const iconName = inferredType === 'error' ? 'alert' : (inferredType === 'success' ? 'check' : 'info');
-    tEl.className = `toast-${inferredType}`;
-    tEl.innerHTML = `${uiIcon(iconName, 15)}<span></span>`;
-    tEl.querySelector('span').textContent = textStr;
-    tEl.style.opacity = '1';
-    tEl.style.transform = 'translateX(-50%) translateY(0)';
-    if (hubToastTimer) clearTimeout(hubToastTimer);
-    hubToastTimer = setTimeout(() => {
-      if (tEl) {
-        tEl.style.opacity = '0';
-        tEl.style.transform = 'translateX(-50%) translateY(-8px)';
-      }
-    }, 3000);
+    showMuseToast(msg, { id: 'hub-toast', type });
   }
 
   // ---- 九宫格/多宫格账号管理看板 (Account Hub) -------------------------------
@@ -3396,7 +4171,7 @@ function injectExportButton() {}
       };
       document.body.appendChild(hubOverlay);
     }
-    hubOverlay.innerHTML = '';
+    hubOverlay.replaceChildren();
 
     const modal = document.createElement('div');
     modal.className = 'acct-hub-modal';
@@ -3411,11 +4186,11 @@ function injectExportButton() {}
 
     const title = document.createElement('div');
     title.className = 'hub-title';
-    title.innerHTML = `${uiIcon('grid', 17)}<span>${t.accountHubTitle}</span>`;
+    setNodeContent(title, 'grid', 17, t.accountHubTitle);
 
     const countBadge = document.createElement('span');
     countBadge.className = 'hub-count-badge';
-    countBadge.textContent = `${dockState.profiles.length} contas · ${(dockState.accountGroups || []).length} grupos`;
+    countBadge.textContent = t.hubCountSummary(dockState.profiles.length, (dockState.accountGroups || []).length);
     titleWrap.appendChild(title);
     titleWrap.appendChild(countBadge);
 
@@ -3423,7 +4198,7 @@ function injectExportButton() {}
     searchWrap.className = 'hub-search-wrap';
     const searchIconEl = document.createElement('span');
     searchIconEl.className = 'hub-search-icon';
-    searchIconEl.innerHTML = uiIcon('search', 14);
+    searchIconEl.appendChild(createSvgElement('search', 14));
     const searchInput = document.createElement('input');
     searchInput.type = 'text';
     searchInput.className = 'hub-search-input';
@@ -3444,18 +4219,18 @@ function injectExportButton() {}
     exportConfigBtn.className = 'hub-btn hub-btn-default';
     exportConfigBtn.type = 'button';
     exportConfigBtn.title = t.exportConfigTooltip;
-    exportConfigBtn.innerHTML = `${uiIcon('download', 13)}<span>${t.exportConfigBtn}</span>`;
+    setNodeContent(exportConfigBtn, 'download', 13, t.exportConfigBtn);
     exportConfigBtn.onclick = async () => {
       exportConfigBtn.disabled = true;
       try {
         const res = await ipcRenderer.invoke('config:export');
         if (res && res.ok) {
-          showToast(`Exportadas ${res.profileCount} contas e configurações de proxy (sem credenciais ou chaves; para backup criptografado completo, acesse Configurações > Backup)`, 'success');
+          showToast(t.exportSuccessToast(res.profileCount), 'success');
         } else if (res && !res.canceled) {
-          showToast(`Falha ao exportar: ${res.error || 'Erro desconhecido'}`, 'error');
+          showToast(t.exportFailToast(res.error || 'Unknown error'), 'error');
         }
       } catch (err) {
-        showToast(`Falha ao exportar: ${err.message}`, 'error');
+        showToast(t.exportFailToast(err.message), 'error');
       } finally {
         exportConfigBtn.disabled = false;
       }
@@ -3466,19 +4241,19 @@ function injectExportButton() {}
     importConfigBtn.className = 'hub-btn hub-btn-default';
     importConfigBtn.type = 'button';
     importConfigBtn.title = t.importConfigTooltip;
-    importConfigBtn.innerHTML = `${uiIcon('upload', 13)}<span>${t.importConfigBtn}</span>`;
+    setNodeContent(importConfigBtn, 'upload', 13, t.importConfigBtn);
     importConfigBtn.onclick = async () => {
       importConfigBtn.disabled = true;
       try {
         const res = await ipcRenderer.invoke('config:import');
         if (res && res.ok) {
-          showToast(`${res.profileCount} contas e configurações de proxy restauradas com sucesso!`, 'success');
+          showToast(t.importSuccessToast(res.profileCount), 'success');
           renderAccountHub();
         } else if (res && !res.canceled) {
-          showToast(`Falha ao importar: ${res.error || 'Erro desconhecido'}`, 'error');
+          showToast(t.importFailToast(res.error || 'Unknown error'), 'error');
         }
       } catch (err) {
-        showToast(`Falha ao importar: ${err.message}`, 'error');
+        showToast(t.importFailToast(err.message), 'error');
       } finally {
         importConfigBtn.disabled = false;
       }
@@ -3489,7 +4264,7 @@ function injectExportButton() {}
     openDirBtn.className = 'hub-btn hub-btn-default';
     openDirBtn.type = 'button';
     openDirBtn.title = t.openDataDirTooltip;
-    openDirBtn.innerHTML = `${uiIcon('folder', 13)}<span>${t.openDataDirBtn}</span>`;
+    setNodeContent(openDirBtn, 'folder', 13, t.openDataDirBtn);
     openDirBtn.onclick = () => {
       ipcRenderer.invoke('config:open-data-dir').catch(() => {});
     };
@@ -3498,23 +4273,23 @@ function injectExportButton() {}
     const feishuSyncBtn = document.createElement('button');
     feishuSyncBtn.className = 'hub-btn hub-btn-feishu';
     feishuSyncBtn.type = 'button';
-    feishuSyncBtn.innerHTML = `${uiIcon('refresh', 13)}<span>${t.feishuSyncBtn}</span>`;
+    setNodeContent(feishuSyncBtn, 'refresh', 13, t.feishuSyncBtn);
     feishuSyncBtn.title = t.feishuSyncNow;
     feishuSyncBtn.onclick = async () => {
       feishuSyncBtn.disabled = true;
-      feishuSyncBtn.innerHTML = `${uiIcon('loader', 13, 'spin')}<span>${t.feishuSyncing}</span>`;
+      setNodeContent(feishuSyncBtn, 'loader', 13, t.feishuSyncing, 'spin');
       try {
         const res = await ipcRenderer.invoke('feishu:sync-now');
         if (res && res.ok) {
-          showToast(`Sincronização Feishu concluída: ${res.updatedProfiles} conta(s) atualizada(s)`, 'success');
+          showToast(t.feishuSyncSuccessToast(res.updatedProfiles), 'success');
         } else {
-          showToast(`Aviso da sincronização Feishu: ${(res && res.error) || 'Erro desconhecido'}`, 'error');
+          showToast(t.feishuSyncWarnToast((res && res.error) || 'Unknown error'), 'error');
         }
       } catch (err) {
-        showToast(`Falha na sincronização Feishu: ${err.message}`, 'error');
+        showToast(t.feishuSyncFailToast(err.message), 'error');
       } finally {
         feishuSyncBtn.disabled = false;
-        feishuSyncBtn.innerHTML = `${uiIcon('refresh', 13)}<span>${t.feishuSyncBtn}</span>`;
+        setNodeContent(feishuSyncBtn, 'refresh', 13, t.feishuSyncBtn);
       }
     };
 
@@ -3525,19 +4300,22 @@ function injectExportButton() {}
     const isAutoSyncOn = dockState.feishu && dockState.feishu.enabled && dockState.feishu.autoSync;
     const intervalMins = (dockState.feishu && dockState.feishu.syncIntervalMinutes) || 5;
     feishuConfigBtn.title = isAutoSyncOn
-      ? `${t.feishuSyncSettings} (Sincronização automática ativa: a cada ${intervalMins} min)`
+      ? `${t.feishuSyncSettings} (${t.feishuAutoSyncBadge(intervalMins)})`
       : t.feishuSyncSettings;
-    feishuConfigBtn.innerHTML = isAutoSyncOn
-      ? `${uiIcon('settings', 13)}<span>Config. Feishu</span><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#10b981;margin-left:2px;" title="Sincronização automática: a cada ${intervalMins} min"></span>`
-      : `${uiIcon('settings', 13)}<span>Config. Feishu</span>`;
+    setNodeContent(feishuConfigBtn, 'settings', 13, t.feishuConfigBtnLabel);
+    if (isAutoSyncOn) {
+      const autoDot = domEl('span', { title: t.feishuAutoSyncBadge(intervalMins) });
+      autoDot.style.cssText = 'display:inline-block;width:6px;height:6px;border-radius:50%;background:#10b981;margin-left:2px;';
+      feishuConfigBtn.appendChild(autoDot);
+    }
     feishuConfigBtn.onclick = () => openFeishuSettingsModal();
 
     // 按重置时间升序排序按钮 (从早到晚，Dock 从左到右)
     const sortByResetBtn = document.createElement('button');
     sortByResetBtn.className = 'hub-btn hub-btn-default';
     sortByResetBtn.type = 'button';
-    sortByResetBtn.title = 'Ordenar contas pelo horário de redefinição (mais cedo à esquerda)';
-    sortByResetBtn.innerHTML = `${uiIcon('sort', 13)}<span>Ordenar por Redefinição</span>`;
+    sortByResetBtn.title = t.sortByResetTooltip;
+    setNodeContent(sortByResetBtn, 'sort', 13, t.sortByResetBtnLabel);
     sortByResetBtn.onclick = async () => {
       try {
         const res = await ipcRenderer.invoke('account:sort-by-reset-time');
@@ -3545,10 +4323,10 @@ function injectExportButton() {}
           dockState.profiles = res.profiles || dockState.profiles;
           renderAccountHub();
           renderDock();
-          showToast('Contas ordenadas por horário de redefinição (mais cedo à esquerda no Dock)', 'success');
+          showToast(t.sortSuccessToast, 'success');
         }
       } catch (err) {
-        showToast(`Falha ao ordenar: ${err.message}`, 'error');
+        showToast(t.sortFailToast(err.message), 'error');
       }
     };
 
@@ -3556,7 +4334,7 @@ function injectExportButton() {}
     const addBtn = document.createElement('button');
     addBtn.className = 'hub-btn hub-btn-primary';
     addBtn.type = 'button';
-    addBtn.innerHTML = `${uiIcon('plus', 13)}<span>${t.addAccountPromptTitle}</span>`;
+    setNodeContent(addBtn, 'plus', 13, t.addAccountPromptTitle);
     addBtn.onclick = () => {
       showPromptModal(t.addAccountPromptTitle, t.addAccountDefaultName(dockState.profiles.length + 1), (name) => {
         ipcRenderer.invoke('account:add', { name }).catch(() => {});
@@ -3567,7 +4345,7 @@ function injectExportButton() {}
     const closeBtn = document.createElement('div');
     closeBtn.className = 'hub-close-btn';
     closeBtn.title = t.closeToast;
-    closeBtn.innerHTML = uiIcon('close', 16);
+    closeBtn.appendChild(createSvgElement('close', 16));
     closeBtn.onclick = closeAccountHub;
 
     actions.appendChild(exportConfigBtn);
@@ -3590,7 +4368,7 @@ function injectExportButton() {}
     modal.appendChild(gridBody);
 
     function renderHubGridCards() {
-      gridBody.innerHTML = '';
+      gridBody.replaceChildren();
       const kw = (dockState.searchKeyword || '').toLowerCase();
 
       const filtered = (dockState.profiles || []).filter((p) => {
@@ -3601,9 +4379,13 @@ function injectExportButton() {}
       });
 
       if (filtered.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'hub-empty-state';
-        empty.innerHTML = `<div class="hub-empty-icon">${uiIcon('search', 24)}</div><div style="font-weight:600;">Nenhuma conta correspondente encontrada</div><div style="font-size:12px;opacity:0.75;">Tente outro termo de busca ou selecione outro grupo</div>`;
+        const empty = domEl('div', { className: 'hub-empty-state' },
+          domEl('div', { className: 'hub-empty-icon' }, createSvgElement('search', 24)),
+          domEl('div', { text: t.emptySearchTitle }),
+          domEl('div', { text: t.emptySearchSub })
+        );
+        empty.children[1].style.fontWeight = '600';
+        empty.children[2].style.cssText = 'font-size:12px;opacity:0.75;';
         gridBody.appendChild(empty);
         return;
       }
@@ -3674,7 +4456,11 @@ function injectExportButton() {}
         const purposeRow = document.createElement('div');
         purposeRow.className = 'hub-meta-row';
         // 用途/用量/重置时间来自飞书表格或导入的备份, 一律按纯文本显示, 不拼进 HTML (2026-11-22 审查 H1)
-        purposeRow.innerHTML = `<span class="hub-meta-label">${uiIcon('tag', 12)}<span>${t.purposeLabel}:</span></span>`;
+        const purposeLbl = domEl('span', { className: 'hub-meta-label' },
+          createSvgElement('tag', 12),
+          domEl('span', { text: `${t.purposeLabel}:` })
+        );
+        purposeRow.appendChild(purposeLbl);
         purposeRow.appendChild(metaValue(p.purpose, t.noPurpose));
         metaBox.appendChild(purposeRow);
 
@@ -3682,7 +4468,11 @@ function injectExportButton() {}
         const resetRow = document.createElement('div');
         resetRow.className = 'hub-meta-row';
         const displayReset = p.tokenResetAt ? formatDateTime(p.tokenResetAt) : '';
-        resetRow.innerHTML = `<span class="hub-meta-label">${uiIcon('clock', 12)}<span>${t.tokenResetLabel}:</span></span>`;
+        const resetLbl = domEl('span', { className: 'hub-meta-label' },
+          createSvgElement('clock', 12),
+          domEl('span', { text: `${t.tokenResetLabel}:` })
+        );
+        resetRow.appendChild(resetLbl);
         resetRow.appendChild(metaValue(displayReset, t.noResetInfo));
         metaBox.appendChild(resetRow);
 
@@ -3690,9 +4480,10 @@ function injectExportButton() {}
         const proxyRow = document.createElement('div');
         proxyRow.className = 'hub-meta-row';
 
-        const proxyLabel = document.createElement('span');
-        proxyLabel.className = 'hub-meta-label';
-        proxyLabel.innerHTML = `${uiIcon('shield', 12)}<span>Modo de Proxy:</span>`;
+        const proxyLabel = domEl('span', { className: 'hub-meta-label' },
+          createSvgElement('shield', 12),
+          domEl('span', { text: 'Modo de Proxy:' })
+        );
 
         const proxyVal = document.createElement('span');
         proxyVal.className = 'hub-meta-val';
@@ -3739,7 +4530,7 @@ function injectExportButton() {}
         const proxyInner = document.createElement('span');
         proxyInner.className = 'hub-proxy-pill';
         proxyInner.style.color = queueColor;
-        proxyInner.innerHTML = uiIcon(queueIcon, 12);
+        proxyInner.replaceChildren(createSvgElement(queueIcon, 12));
         const proxyTextEl = document.createElement('span');
         proxyTextEl.textContent = queueText;
         proxyInner.appendChild(proxyTextEl);
@@ -3759,7 +4550,8 @@ function injectExportButton() {}
         const usageHead = document.createElement('div');
         usageHead.className = 'hub-usage-head';
         const displayUsage = p.usageText ? (p.usageText.includes('%') ? p.usageText : `${usagePercent}%`) : `${usagePercent}%`;
-        usageHead.innerHTML = `<span class="hub-usage-title">${uiIcon('barChart', 12)}<span>${t.usageLabel}</span></span>`;
+        const usageTitleEl = domEl('span', { className: 'hub-usage-title' }, createSvgElement('barChart', 12), domEl('span', { text: t.usageLabel }));
+        usageHead.appendChild(usageTitleEl);
         const usageStat = document.createElement('span');
         usageStat.className = 'hub-usage-stat';
         usageStat.textContent = displayUsage;
@@ -3787,7 +4579,7 @@ function injectExportButton() {}
         const switchBtn = document.createElement('button');
         switchBtn.className = 'hub-card-switch-btn' + (isActive ? ' active' : '');
         switchBtn.type = 'button';
-        switchBtn.innerHTML = isActive ? `${uiIcon('check', 13)}<span>${t.currentActive}</span>` : `<span>${t.switchToAccount}</span>`;
+        setNodeContent(switchBtn, isActive ? 'check' : '', 13, isActive ? t.currentActive : t.switchToAccount);
         switchBtn.onclick = (e) => {
           e.stopPropagation();
           if (!isActive) {
@@ -3800,7 +4592,7 @@ function injectExportButton() {}
         editBtn.className = 'hub-card-icon-btn';
         editBtn.type = 'button';
         editBtn.title = t.editMeta;
-        editBtn.innerHTML = uiIcon('edit', 13);
+        editBtn.appendChild(createSvgElement('edit', 13));
         editBtn.onclick = (e) => {
           e.stopPropagation();
           openEditProfileModal(p);
@@ -3810,11 +4602,11 @@ function injectExportButton() {}
         delBtn.className = 'hub-card-icon-btn danger';
         delBtn.type = 'button';
         delBtn.title = t.deleteAccount;
-        delBtn.innerHTML = uiIcon('trash', 13);
+        delBtn.appendChild(createSvgElement('trash', 13));
         delBtn.onclick = (e) => {
           e.stopPropagation();
           if (dockState.profiles.length <= 1) {
-            showToast('Mantenha pelo menos uma conta');
+            showToast(t.keepOneAccountToast, 'error');
             return;
           }
           if (confirm(t.deleteConfirm(p.name))) {
@@ -3851,18 +4643,20 @@ function injectExportButton() {}
     // 头部标题
     const bHeader = document.createElement('div');
     bHeader.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;';
-    bHeader.innerHTML = `
-      <div style="font-size:14.5px; font-weight:700; display:flex; align-items:center; gap:8px;">
-        <span style="color:#818cf8; display:inline-flex;">${uiIcon('server', 15)}</span>
-        <span>Selecionar Nós de Proxy em Lote</span>
-        <span style="font-size:11.5px; color:#818cf8; font-weight:500;">(${allNodes.length} disponíveis)</span>
-      </div>
-    `;
+    const bTitleWrap = domEl('div', {},
+      domEl('span', {}, createSvgElement('server', 15)),
+      domEl('span', { text: 'Selecionar Nós de Proxy em Lote' }),
+      domEl('span', { text: `(${allNodes.length} disponíveis)` })
+    );
+    bTitleWrap.style.cssText = 'font-size:14.5px; font-weight:700; display:flex; align-items:center; gap:8px;';
+    bTitleWrap.children[0].style.cssText = 'color:#818cf8; display:inline-flex;';
+    bTitleWrap.children[2].style.cssText = 'font-size:11.5px; color:#818cf8; font-weight:500;';
+    bHeader.appendChild(bTitleWrap);
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'hub-close-btn';
     closeBtn.style.cssText = 'background:transparent; border:none; width:26px; height:26px;';
-    closeBtn.innerHTML = uiIcon('close', 14);
+    closeBtn.replaceChildren(createSvgElement('close', 14));
     closeBtn.onclick = () => batchOverlay.remove();
     bHeader.appendChild(closeBtn);
     bCard.appendChild(bHeader);
@@ -3873,7 +4667,7 @@ function injectExportButton() {}
     batchSearchWrap.style.cssText = 'width:100%; margin-bottom:9px;';
     const batchSearchIcon = document.createElement('span');
     batchSearchIcon.className = 'hub-search-icon';
-    batchSearchIcon.innerHTML = uiIcon('search', 13);
+    batchSearchIcon.replaceChildren(createSvgElement('search', 13));
     const searchInput = document.createElement('input');
     searchInput.type = 'text';
     searchInput.className = 'hub-form-input';
@@ -3977,12 +4771,14 @@ function injectExportButton() {}
     };
 
     const renderList = () => {
-      listWrap.innerHTML = '';
+      listWrap.replaceChildren();
       const q = searchInput.value;
       currentFilteredList = allNodes.filter(n => matchesFilter(n, activeFilter, q));
 
       if (currentFilteredList.length === 0) {
-        listWrap.innerHTML = '<div style="color:#64748b; font-size:11.5px; text-align:center; padding:20px;">Nenhum nó de proxy correspondente</div>';
+        const emptyNode = domEl('div', { text: 'Nenhum nó de proxy correspondente' });
+        emptyNode.style.cssText = 'color:#64748b; font-size:11.5px; text-align:center; padding:20px;';
+        listWrap.appendChild(emptyNode);
         return;
       }
 
@@ -4145,7 +4941,7 @@ function injectExportButton() {}
     // 1. 昵称
     const nameRow = document.createElement('div');
     nameRow.className = 'hub-form-row';
-    nameRow.innerHTML = `<label class="hub-form-label">${t.renameAccount}</label>`;
+    nameRow.appendChild(domEl('label', { className: 'hub-form-label', text: t.renameAccount }));
     const nameInput = document.createElement('input');
     nameInput.className = 'hub-form-input';
     nameInput.value = p.name || '';
@@ -4154,7 +4950,7 @@ function injectExportButton() {}
     // 2. 主要用途
     const purposeRow = document.createElement('div');
     purposeRow.className = 'hub-form-row';
-    purposeRow.innerHTML = `<label class="hub-form-label">${t.purposeLabel}</label>`;
+    purposeRow.appendChild(domEl('label', { className: 'hub-form-label', text: t.purposeLabel }));
     const purposeInput = document.createElement('textarea');
     purposeInput.className = 'hub-form-textarea';
     purposeInput.value = p.purpose || '';
@@ -4164,7 +4960,7 @@ function injectExportButton() {}
     // 3. 用量占比与明细
     const usageRow = document.createElement('div');
     usageRow.className = 'hub-form-row';
-    usageRow.innerHTML = `<label class="hub-form-label">${t.usagePercentLabel}</label>`;
+    usageRow.appendChild(domEl('label', { className: 'hub-form-label', text: t.usagePercentLabel }));
     const usageInput = document.createElement('input');
     usageInput.type = 'number';
     usageInput.className = 'hub-form-input';
@@ -4176,7 +4972,7 @@ function injectExportButton() {}
     // 4. Token 重置时间
     const resetRow = document.createElement('div');
     resetRow.className = 'hub-form-row';
-    resetRow.innerHTML = `<label class="hub-form-label">${t.tokenResetLabel}</label>`;
+    resetRow.appendChild(domEl('label', { className: 'hub-form-label', text: t.tokenResetLabel }));
     const resetInput = document.createElement('input');
     resetInput.type = 'text';
     resetInput.className = 'hub-form-input';
@@ -4191,18 +4987,26 @@ function injectExportButton() {}
     const proxyModeRow = document.createElement('div');
     proxyModeRow.className = 'hub-form-row';
     proxyModeRow.style.marginTop = '10px';
-    proxyModeRow.innerHTML = `<label class="hub-form-label">${uiIcon('globe', 13)}<span>Modo de Proxy da Conta (Connection Mode)</span></label>`;
+    proxyModeRow.appendChild(domEl('label', { className: 'hub-form-label' },
+      createSvgElement('globe', 13),
+      domEl('span', { text: 'Modo de Proxy da Conta (Connection Mode)' })
+    ));
 
     const modeSelect = document.createElement('select');
     modeSelect.className = 'hub-form-input';
     modeSelect.style.cssText = 'padding:6px 8px; font-size:12px;';
-    modeSelect.innerHTML = `
-      <option value="inherit">Seguir configuração global de rede (Padrão)</option>
-      <option value="system">Forçar Proxy do Sistema / Placa Virtual TUN (System)</option>
-      <option value="mihomo">Fila de Saída Exclusiva Mihomo (Isolamento multi-conta)</option>
-      <option value="direct">Conexão Direta (Direct - Sem proxy)</option>
-      <option value="custom">Proxy Personalizado Independente (IP/Porta manual)</option>
-    `;
+    for (const [val, lbl] of [
+      ['inherit', 'Seguir configuração global de rede (Padrão)'],
+      ['system', 'Forçar Proxy do Sistema / Placa Virtual TUN (System)'],
+      ['mihomo', 'Fila de Saída Exclusiva Mihomo (Isolamento multi-conta)'],
+      ['direct', 'Conexão Direta (Direct - Sem proxy)'],
+      ['custom', 'Proxy Personalizado Independente (IP/Porta manual)'],
+    ]) {
+      const o = document.createElement('option');
+      o.value = val;
+      o.textContent = lbl;
+      modeSelect.appendChild(o);
+    }
     modeSelect.value = currentProxyMode;
     proxyModeRow.appendChild(modeSelect);
 
@@ -4214,28 +5018,35 @@ function injectExportButton() {}
     const customConfigWrap = document.createElement('div');
     customConfigWrap.className = 'hub-subbox';
     customConfigWrap.style.cssText = 'display:none; margin-top:6px;';
-    customConfigWrap.innerHTML = `
-      <div style="font-size:11px; color:#818cf8; margin-bottom:6px; font-weight:600;">Endereço do servidor proxy independente:</div>
-      <div style="display:flex; gap:6px; align-items:center;">
-        <select id="acct-custom-type" class="hub-form-input" style="width:auto; padding:5px 7px; font-size:11.5px;">
-          <option value="http">HTTP</option>
-          <option value="socks5">SOCKS5</option>
-        </select>
-        <input type="text" id="acct-custom-host" class="hub-form-input" placeholder="127.0.0.1" style="flex:1; padding:5px 8px; font-size:11.5px;">
-        <input type="number" id="acct-custom-port" class="hub-form-input" placeholder="7897" style="width:74px; padding:5px 8px; font-size:11.5px;">
-      </div>
-    `;
+    const customHdr = domEl('div', { text: 'Endereço do servidor proxy independente:' });
+    customHdr.style.cssText = 'font-size:11px; color:#818cf8; margin-bottom:6px; font-weight:600;';
+    const customRow = domEl('div');
+    customRow.style.cssText = 'display:flex; gap:6px; align-items:center;';
+    const cTypeSel = domEl('select', { id: 'acct-custom-type', className: 'hub-form-input' },
+      domEl('option', { value: 'http', text: 'HTTP', attrs: { value: 'http' } }),
+      domEl('option', { value: 'socks5', text: 'SOCKS5', attrs: { value: 'socks5' } })
+    );
+    cTypeSel.style.cssText = 'width:auto; padding:5px 7px; font-size:11.5px;';
+    const cHostInp = domEl('input', { type: 'text', id: 'acct-custom-host', className: 'hub-form-input', attrs: { placeholder: '127.0.0.1' } });
+    cHostInp.style.cssText = 'flex:1; padding:5px 8px; font-size:11.5px;';
+    const cPortInp = domEl('input', { type: 'number', id: 'acct-custom-port', className: 'hub-form-input', attrs: { placeholder: '7897' } });
+    cPortInp.style.cssText = 'width:74px; padding:5px 8px; font-size:11.5px;';
+    customRow.append(cTypeSel, cHostInp, cPortInp);
+    customConfigWrap.append(customHdr, customRow);
     // 代理地址可能来自导入的备份: 通过属性赋值, 不拼进 HTML (2026-11-22 审查 H1)
-    customConfigWrap.querySelector('#acct-custom-type').value = currentCustom.type === 'socks5' ? 'socks5' : 'http';
-    customConfigWrap.querySelector('#acct-custom-host').value = String(currentCustom.host || '127.0.0.1');
-    customConfigWrap.querySelector('#acct-custom-port').value = String(parseInt(currentCustom.port, 10) || 7897);
+    cTypeSel.value = currentCustom.type === 'socks5' ? 'socks5' : 'http';
+    cHostInp.value = String(currentCustom.host || '127.0.0.1');
+    cPortInp.value = String(parseInt(currentCustom.port, 10) || 7897);
     proxyModeRow.appendChild(customConfigWrap);
 
     // 6. 专属代理出口队列 (Mihomo)
     const proxyRow = document.createElement('div');
     proxyRow.className = 'hub-form-row';
     proxyRow.style.marginTop = '10px';
-    proxyRow.innerHTML = `<label class="hub-form-label">${uiIcon('shield', 13)}<span>Fila de Saída de Proxy Exclusiva (Failover Mihomo)</span></label>`;
+    proxyRow.appendChild(domEl('label', { className: 'hub-form-label' },
+      createSvgElement('shield', 13),
+      domEl('span', { text: 'Fila de Saída de Proxy Exclusiva (Failover Mihomo)' })
+    ));
 
     const queueWrap = document.createElement('div');
     queueWrap.className = 'hub-subbox';
@@ -4256,10 +5067,12 @@ function injectExportButton() {}
     tagsBox.style.cssText = 'max-height:120px; overflow-y:auto; min-height:28px; display:flex; flex-wrap:wrap; align-items:center; margin-bottom:8px; gap:4px;';
 
     const renderQueueTags = () => {
-      tagsBox.innerHTML = '';
+      tagsBox.replaceChildren();
       queueSummaryEl.textContent = `${currentQueue.length} nó(s) de saída configurado(s) (o 1º é o principal, com failover automático)`;
       if (currentQueue.length === 0) {
-        tagsBox.innerHTML = '<span style="color:#64748b;font-style:italic;">Nenhuma fila exclusiva definida (seguirá o sistema / todos os nós disponíveis)</span>';
+        const em = domEl('span', { text: 'Nenhuma fila exclusiva definida (seguirá o sistema / todos os nós disponíveis)' });
+        em.style.cssText = 'color:#64748b;font-style:italic;';
+        tagsBox.appendChild(em);
         return;
       }
       currentQueue.forEach((nodeName, idx) => {
@@ -4269,7 +5082,7 @@ function injectExportButton() {}
         if (idx === 0) {
           const crownEl = document.createElement('span');
           crownEl.style.cssText = 'color:#f59e0b; display:inline-flex;';
-          crownEl.innerHTML = uiIcon('crown', 11);
+          crownEl.replaceChildren(createSvgElement('crown', 11));
           tag.appendChild(crownEl);
         }
 
@@ -4278,7 +5091,7 @@ function injectExportButton() {}
 
         const delSpan = document.createElement('span');
         delSpan.style.cssText = 'margin-left:3px; cursor:pointer; color:#f87171; display:inline-flex; align-items:center;';
-        delSpan.innerHTML = uiIcon('close', 11);
+        delSpan.replaceChildren(createSvgElement('close', 11));
         delSpan.onclick = () => {
           currentQueue.splice(idx, 1);
           renderQueueTags();
@@ -4299,7 +5112,7 @@ function injectExportButton() {}
     const nodeSelect = document.createElement('select');
     nodeSelect.className = 'hub-form-input';
     nodeSelect.style.cssText = 'flex:1; min-width:160px; padding:4px 8px; font-size:11.5px; height:28px;';
-    nodeSelect.innerHTML = '<option value="">-- Selecione um nó para adicionar à fila --</option>';
+    nodeSelect.replaceChildren(domEl('option', { text: '-- Selecione um nó para adicionar à fila --', attrs: { value: '' } }));
 
     ipcRenderer.invoke('mihomo:get-nodes').then((nodes) => {
       allAvailableNodes = Array.isArray(nodes) ? nodes : [];
@@ -4311,7 +5124,7 @@ function injectExportButton() {}
           nodeSelect.appendChild(opt);
         });
       } else {
-        nodeSelect.innerHTML = '<option value="">(Nenhuma assinatura sincronizada; sincronize nas configurações de rede)</option>';
+        nodeSelect.replaceChildren(domEl('option', { text: '(Nenhuma assinatura sincronizada; sincronize nas configurações de rede)', attrs: { value: '' } }));
       }
     }).catch(() => {});
 
@@ -4319,7 +5132,7 @@ function injectExportButton() {}
     addBtn.type = 'button';
     addBtn.className = 'acct-modal-btn';
     addBtn.style.cssText = 'padding:4px 9px; font-size:11px; height:28px; flex-shrink:0;';
-    addBtn.innerHTML = `${uiIcon('plus', 12)}<span>Adicionar</span>`;
+    setNodeContent(addBtn, 'plus', 12, 'Adicionar');
     addBtn.onclick = () => {
       const val = nodeSelect.value;
       if (val && !currentQueue.includes(val)) {
@@ -4332,7 +5145,7 @@ function injectExportButton() {}
     btnBatchSelectModal.type = 'button';
     btnBatchSelectModal.className = 'acct-modal-btn';
     btnBatchSelectModal.style.cssText = 'padding:4px 10px; font-size:11px; height:28px; flex-shrink:0; background:#4f46e5; color:#fff; border-color:#6366f1;';
-    btnBatchSelectModal.innerHTML = `${uiIcon('server', 12)}<span>Selecionar em lote...</span>`;
+    setNodeContent(btnBatchSelectModal, 'server', 12, 'Selecionar em lote...');
     btnBatchSelectModal.onclick = () => {
       openBatchNodeSelectModal({
         allNodes: allAvailableNodes,
@@ -4442,19 +5255,19 @@ function injectExportButton() {}
         modeTipEl.style.color = '#38bdf8';
         customConfigWrap.style.display = 'none';
         queueNotice.style.display = 'flex';
-        queueNotice.innerHTML = `${uiIcon('info', 13)}<span>Aviso: Esta conta está configurada para Proxy do Sistema/TUN. A fila abaixo só terá efeito se mudar para Mihomo.</span>`;
+        setNodeContent(queueNotice, 'info', 13, 'Aviso: Esta conta está configurada para Proxy do Sistema/TUN. A fila abaixo só terá efeito se mudar para Mihomo.');
       } else if (mode === 'direct') {
         modeTipEl.textContent = 'Esta conta ignora qualquer proxy do sistema, VPN ou Mihomo, conectando-se diretamente à internet.';
         modeTipEl.style.color = '#fbbf24';
         customConfigWrap.style.display = 'none';
         queueNotice.style.display = 'flex';
-        queueNotice.innerHTML = `${uiIcon('info', 13)}<span>Aviso: Esta conta está configurada para Conexão Direta. Todo o tráfego irá direto para a internet.</span>`;
+        setNodeContent(queueNotice, 'info', 13, 'Aviso: Esta conta está configurada para Conexão Direta. Todo o tráfego irá direto para a internet.');
       } else if (mode === 'custom') {
         modeTipEl.textContent = 'O tráfego desta conta será encaminhado obrigatoriamente para o servidor proxy local/LAN configurado abaixo.';
         modeTipEl.style.color = '#c084fc';
         customConfigWrap.style.display = 'block';
         queueNotice.style.display = 'flex';
-        queueNotice.innerHTML = `${uiIcon('info', 13)}<span>Aviso: Esta conta está configurada para Proxy Personalizado. A fila abaixo só terá efeito se mudar para Mihomo.</span>`;
+        setNodeContent(queueNotice, 'info', 13, 'Aviso: Esta conta está configurada para Proxy Personalizado. A fila abaixo só terá efeito se mudar para Mihomo.');
       } else if (mode === 'mihomo') {
         modeTipEl.textContent = 'Esta conta é gerenciada pelo Mihomo integrado com porta de saída local dedicada e fila exclusiva de failover.';
         modeTipEl.style.color = '#818cf8';
@@ -4574,7 +5387,7 @@ function injectExportButton() {}
     const createField = (label, value, placeholder = '', type = 'text') => {
       const row = document.createElement('div');
       row.className = 'hub-form-row';
-      row.innerHTML = `<label class="hub-form-label">${label}</label>`;
+      row.appendChild(domEl('label', { className: 'hub-form-label', text: label }));
       const input = document.createElement('input');
       input.type = type;
       input.className = 'hub-form-input';
@@ -4596,7 +5409,13 @@ function injectExportButton() {}
     cliStatusBox.style.display = 'flex';
     cliStatusBox.style.alignItems = 'center';
     cliStatusBox.style.gap = '8px';
-    cliStatusBox.innerHTML = `${uiIcon('zap', 15)}<span><strong>Feishu CLI:</strong> Integrado nativamente (zero dependências, sem precisar instalar ferramentas externas)</span>`;
+    cliStatusBox.replaceChildren(
+      createSvgElement('zap', 15),
+      domEl('span', {},
+        domEl('strong', { text: 'Feishu CLI:' }),
+        ' Integrado nativamente (zero dependências, sem precisar instalar ferramentas externas)'
+      )
+    );
 
     const appIdF = createField(t.feishuAppId, cfg.appId, 'cli_a1b2c3d4e5f6');
     const secretF = createField(t.feishuAppSecret, cfg.appSecret, '••••••••••••••••', 'password');
@@ -4609,7 +5428,7 @@ function injectExportButton() {}
     autoRow.style.flexDirection = 'row';
     autoRow.style.alignItems = 'center';
     autoRow.style.justifyContent = 'space-between';
-    autoRow.innerHTML = `<label class="hub-form-label">${t.feishuAutoSync}</label>`;
+    autoRow.appendChild(domEl('label', { className: 'hub-form-label', text: t.feishuAutoSync }));
     const autoCheck = document.createElement('input');
     autoCheck.type = 'checkbox';
     autoCheck.checked = !!cfg.autoSync;
@@ -4621,7 +5440,7 @@ function injectExportButton() {}
     sortRow.style.flexDirection = 'row';
     sortRow.style.alignItems = 'center';
     sortRow.style.justifyContent = 'space-between';
-    sortRow.innerHTML = '<label class="hub-form-label">Ordenar por horário de redefinição após sincronizar (Dock da esq. para dir.)</label>';
+    sortRow.appendChild(domEl('label', { className: 'hub-form-label', text: 'Ordenar por horário de redefinição após sincronizar (Dock da esq. para dir.)' }));
     const sortCheck = document.createElement('input');
     sortCheck.type = 'checkbox';
     sortCheck.checked = cfg.sortByResetTime !== false;
@@ -4631,12 +5450,12 @@ function injectExportButton() {}
 
     const intervalTip = document.createElement('div');
     intervalTip.style.cssText = 'font-size:11px; color:#38bdf8; margin-top:-4px; margin-bottom:8px; line-height:1.45; display:flex; align-items:flex-start; gap:6px;';
-    intervalTip.innerHTML = `${uiIcon('info', 13)}<span>Quando ativado, busca automaticamente o uso e o horário de redefinição mais recentes no Feishu em segundo plano, atualizando os anéis de uso e a ordenação do Dock.</span>`;
+    setNodeContent(intervalTip, 'info', 13, 'Quando ativado, busca automaticamente o uso e o horário de redefinição mais recentes no Feishu em segundo plano, atualizando os anéis de uso e a ordenação do Dock.');
 
     // 字段映射折叠区
     const fMapTitle = document.createElement('div');
     fMapTitle.style.cssText = 'font-size:12px; font-weight:600; margin-top:10px; margin-bottom:6px; color:#38bdf8; display:flex; align-items:center; gap:6px;';
-    fMapTitle.innerHTML = `${uiIcon('list', 13)}<span>${t.feishuFieldMap}</span>`;
+    setNodeContent(fMapTitle, 'list', 13, t.feishuFieldMap);
 
     const fm = cfg.fieldMap || {};
     const mapNameF = createField('Coluna de Nome da Conta', fm.name || '账号名称');
@@ -4692,17 +5511,17 @@ function injectExportButton() {}
       };
 
       saveAndSyncBtn.disabled = true;
-      saveAndSyncBtn.textContent = 'Sincronizando...';
+      saveAndSyncBtn.textContent = t.feishuSyncing;
       await ipcRenderer.invoke('feishu:save-config', newConfig).catch(() => {});
       try {
         const res = await ipcRenderer.invoke('feishu:sync-now');
         if (res && res.ok) {
-          showToast(`Configuração Feishu salva e sincronizada: ${res.updatedProfiles} conta(s) atualizada(s)`);
+          showToast(t.feishuSavedToast(res.updatedProfiles), 'success');
         } else {
-          showToast(`Aviso da sincronização Feishu: ${(res && res.error) || 'Erro desconhecido'}`);
+          showToast(t.feishuSyncWarnToast((res && res.error) || 'Unknown error'), 'error');
         }
       } catch (err) {
-        showToast(`Falha na sincronização Feishu: ${err.message}`);
+        showToast(t.feishuSyncFailToast(err.message), 'error');
       }
       closeModal();
       if (dockState.hubOpen) renderAccountHub();
@@ -4745,105 +5564,206 @@ function injectExportButton() {}
     const menu = document.createElement('div');
     menu.className = 'acct-context-menu';
 
+    const mkCtxItem = (iconName, label, danger, onClick) => {
+      const it = domEl('div', { className: 'acct-context-item' + (danger ? ' danger' : '') },
+        createSvgElement(iconName, 14),
+        domEl('span', { text: label })
+      );
+      it.onclick = onClick;
+      return it;
+    };
+
     // 0. 打开账号九宫格总览看板
-    const hubItem = document.createElement('div');
-    hubItem.className = 'acct-context-item';
-    hubItem.innerHTML = `${uiIcon('grid', 14)}<span>${t.accountHubTitle}</span>`;
-    hubItem.onclick = () => {
+    menu.appendChild(mkCtxItem('grid', t.accountHubTitle, false, () => {
       closeContextMenu();
       openAccountHub();
-    };
-    menu.appendChild(hubItem);
+    }));
 
     // 1. 编辑详情 (含用途、用量与群组)
-    const editItem = document.createElement('div');
-    editItem.className = 'acct-context-item';
-    editItem.innerHTML = `${uiIcon('fileText', 14)}<span>${t.editMeta}</span>`;
-    editItem.onclick = () => {
+    menu.appendChild(mkCtxItem('fileText', t.editMeta, false, () => {
       closeContextMenu();
       openEditProfileModal(profile);
-    };
-    menu.appendChild(editItem);
+    }));
 
     // 2. 修改备注
-    const renameItem = document.createElement('div');
-    renameItem.className = 'acct-context-item';
-    renameItem.innerHTML = `${uiIcon('edit', 14)}<span>${t.renameAccount}</span>`;
-    renameItem.onclick = () => {
+    menu.appendChild(mkCtxItem('edit', t.renameAccount, false, () => {
       closeContextMenu();
       showPromptModal(t.renamePromptTitle(profile.name), profile.name, (newName) => {
         if (newName && newName !== profile.name) {
           ipcRenderer.invoke('account:rename', { id: profile.id, name: newName });
         }
       });
-    };
-    menu.appendChild(renameItem);
+    }));
 
-    // 2b. Alterar imagem do ícone do agente
-    const avatarItem = document.createElement('div');
-    avatarItem.className = 'acct-context-item';
-    avatarItem.innerHTML = `${uiIcon('globe', 14)}<span>${currentLocale === 'en' ? 'Change icon image…' : currentLocale === 'zh-CN' ? '更换头像图片…' : 'Alterar imagem do ícone…'}</span>`;
-    avatarItem.onclick = () => {
+    // 2b. Alterar / restaurar imagem do ícone do agente
+    menu.appendChild(mkCtxItem('image', t.changeIconAvatar, false, () => {
       closeContextMenu();
       pickCustomProfileAvatar(profile);
-    };
-    menu.appendChild(avatarItem);
+    }));
 
     if (profile.avatarDataUrl) {
-      const clearAvatarItem = document.createElement('div');
-      clearAvatarItem.className = 'acct-context-item';
-      clearAvatarItem.innerHTML = `${uiIcon('close', 14)}<span>${currentLocale === 'en' ? 'Reset icon to initials' : currentLocale === 'zh-CN' ? '恢复默认文字头像' : 'Restaurar iniciais do ícone'}</span>`;
-      clearAvatarItem.onclick = () => {
+      menu.appendChild(mkCtxItem('close', t.resetIconAvatar, false, () => {
         closeContextMenu();
-        ipcRenderer.invoke('account:set-avatar', { id: profile.id, avatarDataUrl: '', manual: true }).catch(() => {});
-      };
-      menu.appendChild(clearAvatarItem);
+        ipcRenderer.invoke('account:set-avatar', { id: profile.id, avatarDataUrl: '', manual: true })
+          .then((res) => { if (res && res.ok) showToast(t.avatarResetToast, 'success'); })
+          .catch(() => {});
+      }));
     }
 
     // 2. 退出登录
-    const signOutItem = document.createElement('div');
-    signOutItem.className = 'acct-context-item';
-    signOutItem.innerHTML = `${uiIcon('logout', 14)}<span>${t.signOutAccount}</span>`;
-    signOutItem.onclick = () => {
+    menu.appendChild(mkCtxItem('logout', t.signOutAccount, false, () => {
       closeContextMenu();
       if (confirm(t.signOutConfirm(profile.name))) {
         ipcRenderer.invoke('account:sign-out', { id: profile.id });
       }
-    };
-    menu.appendChild(signOutItem);
+    }));
 
     // 3. 删除账号
     if (dockState.profiles.length > 1) {
-      const deleteItem = document.createElement('div');
-      deleteItem.className = 'acct-context-item danger';
-      deleteItem.innerHTML = `${uiIcon('trash', 14)}<span>${t.deleteAccount}</span>`;
-      deleteItem.onclick = () => {
+      menu.appendChild(mkCtxItem('trash', t.deleteAccount, true, () => {
         closeContextMenu();
         if (confirm(t.deleteConfirm(profile.name))) {
           ipcRenderer.invoke('account:delete', { id: profile.id });
         }
-      };
-      menu.appendChild(deleteItem);
+      }));
     }
 
     // 4. 网络代理设置
-    const proxyItem = document.createElement('div');
-    proxyItem.className = 'acct-context-item';
-    proxyItem.innerHTML = `${uiIcon('globe', 14)}<span>${t.networkProxy}</span>`;
-    proxyItem.onclick = () => {
+    menu.appendChild(mkCtxItem('globe', t.networkProxy, false, () => {
       closeContextMenu();
       ipcRenderer.invoke('open-settings', 'tab-proxy');
-    };
-    menu.appendChild(proxyItem);
+    }));
 
-    const menuHeight = 160;
-    const top = (e.clientY + menuHeight > window.innerHeight)
-      ? Math.max(10, e.clientY - menuHeight)
-      : e.clientY + 5;
-    menu.style.top = `${top}px`;
-    menu.style.left = `${Math.min(e.clientX + 5, window.innerWidth - 170)}px`;
+    menu.style.visibility = 'hidden';
     document.body.appendChild(menu);
+    const realHeight = menu.offsetHeight || 240;
+    const realWidth = menu.offsetWidth || 180;
+    const margin = 10;
+    const top = (e.clientY + realHeight + margin > window.innerHeight)
+      ? Math.max(margin, e.clientY - realHeight - 4)
+      : Math.max(margin, e.clientY + 5);
+    const left = Math.max(margin, Math.min(e.clientX + 5, window.innerWidth - realWidth - margin));
+    menu.style.top = `${Math.round(top)}px`;
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.visibility = 'visible';
     activeContextMenu = menu;
+  }
+
+  function openDockContextMenu(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    closeContextMenu();
+    const t = getT();
+    const menu = document.createElement('div');
+    menu.className = 'acct-context-menu';
+
+    const curPos = dockState.position || 'bottom';
+    const positions = [
+      { id: 'bottom', label: t.posBottom },
+      { id: 'top', label: t.posTop },
+      { id: 'left', label: t.posLeft },
+      { id: 'right', label: t.posRight },
+      { id: 'free', label: t.posFree },
+    ];
+    for (const opt of positions) {
+      const it = domEl('div', { className: 'acct-context-item' },
+        createSvgElement(curPos === opt.id ? 'check' : 'grip', 13),
+        domEl('span', { text: `${t.dockPositionLabel}: ${opt.label}` })
+      );
+      it.onclick = () => {
+        closeContextMenu();
+        setDockPosition(opt.id, null, true);
+      };
+      menu.appendChild(it);
+    }
+
+    const pinIt = domEl('div', { className: 'acct-context-item' },
+      createSvgElement('pin', 13),
+      domEl('span', { text: dockState.pinned ? t.unpinDock : t.pinDock })
+    );
+    pinIt.onclick = () => {
+      closeContextMenu();
+      const pinBtn = dockContainer && dockContainer.querySelector('.acct-dock-pin-btn');
+      if (pinBtn) pinBtn.click();
+    };
+    menu.appendChild(pinIt);
+
+    const fsIt = domEl('div', { className: 'acct-context-item' },
+      createSvgElement(isWindowFullscreen ? 'minimize' : 'maximize', 13),
+      domEl('span', { text: isWindowFullscreen ? t.exitFullscreenBtn : t.fullscreenBtn })
+    );
+    fsIt.onclick = () => {
+      closeContextMenu();
+      ipcRenderer.invoke('window:toggle-fullscreen').catch(() => {});
+    };
+    menu.appendChild(fsIt);
+
+    menu.style.visibility = 'hidden';
+    document.body.appendChild(menu);
+    const realHeight = menu.offsetHeight || 220;
+    const realWidth = menu.offsetWidth || 210;
+    const margin = 10;
+    const top = (e.clientY + realHeight + margin > window.innerHeight)
+      ? Math.max(margin, e.clientY - realHeight - 4)
+      : Math.max(margin, e.clientY + 5);
+    const left = Math.max(margin, Math.min(e.clientX + 5, window.innerWidth - realWidth - margin));
+    menu.style.top = `${Math.round(top)}px`;
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.visibility = 'visible';
+    activeContextMenu = menu;
+  }
+
+  function bindDockFreeDrag(triggerEl, requireNonInteractive = false) {
+    if (!triggerEl) return;
+    triggerEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !dockContainer) return;
+      if (requireNonInteractive && e.target && e.target.closest &&
+          e.target.closest('button, a, input, select, textarea, .acct-dock-item, .acct-dock-collapse-btn, .acct-dock-pin-btn, .acct-dock-hub-btn, .acct-dock-list, .acct-dock-drag-handle')) {
+        return;
+      }
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const startRect = dockContainer.getBoundingClientRect();
+      let moved = false;
+
+      if (typeof triggerEl.setPointerCapture === 'function') {
+        try { triggerEl.setPointerCapture(e.pointerId); } catch {}
+      }
+
+      const onMove = (mv) => {
+        const dx = mv.clientX - startX;
+        const dy = mv.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) < 4) return;
+        if (!moved) {
+          moved = true;
+          isDraggingDock = true;
+          cancelAutoCollapse();
+          dockState.position = 'free';
+          dockContainer.dataset.pos = 'free';
+          dockContainer.classList.add('dragging-dock');
+          applyDockPinnedOffset(dockState.pinned);
+        }
+        applyFreeDockCoords({ x: startRect.left + dx, y: startRect.top + dy });
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        if (typeof triggerEl.releasePointerCapture === 'function') {
+          try { triggerEl.releasePointerCapture(e.pointerId); } catch {}
+        }
+        if (moved) {
+          isDraggingDock = false;
+          dockContainer.classList.remove('dragging-dock');
+          setDockPosition('free', dockState.freePos, true);
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
   }
 
   function renderDock() {
@@ -4858,6 +5778,7 @@ function injectExportButton() {}
       dockContainer.id = 'acct-dock';
       dockContainer.addEventListener('mouseenter', () => {
         cancelAutoCollapse();
+        dockContainer.classList.remove('force-collapsed');
         if (!dockState.pinned) {
           dockState.collapsed = false;
           dockContainer.classList.remove('collapsed');
@@ -4865,10 +5786,16 @@ function injectExportButton() {}
         }
       });
       dockContainer.addEventListener('mouseleave', () => {
-        if (!dockState.pinned && !isDraggingAccount) {
+        dockContainer.classList.remove('force-collapsed');
+        if (!dockState.pinned && !isDraggingAccount && !isDraggingDock) {
           scheduleAutoCollapse(250);
         }
       });
+      dockContainer.addEventListener('contextmenu', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.acct-dock-item')) return;
+        openDockContextMenu(e);
+      });
+      bindDockFreeDrag(dockContainer, true);
       parent.appendChild(dockContainer);
     } else if (!dockContainer.parentNode || dockContainer.parentNode !== parent) {
       parent.appendChild(dockContainer);
@@ -4886,24 +5813,38 @@ function injectExportButton() {}
       dockContainer.classList.remove('pinned');
     }
 
-    dockContainer.innerHTML = '';
+    dockContainer.replaceChildren();
+    applyDockPositionAttributes();
 
-    // 左侧区域 (折叠按钮、固定图钉、九宫格总览看板)
+    // 左侧区域 (拖拽把手、折叠按钮、固定图钉、九宫格总览看板)
     const leftSection = document.createElement('div');
     leftSection.className = 'acct-dock-section';
+
+    const dragHandle = document.createElement('div');
+    dragHandle.className = 'acct-dock-drag-handle';
+    dragHandle.title = t.dragDockTooltip;
+    dragHandle.replaceChildren(createSvgElement('grip', 13));
+    dragHandle.ondblclick = (e) => {
+      e.stopPropagation();
+      setDockPosition('bottom', null, true);
+      renderDock();
+    };
+    dragHandle.oncontextmenu = (e) => openDockContextMenu(e);
+    bindDockFreeDrag(dragHandle, false);
+    leftSection.appendChild(dragHandle);
 
     const collapseBtn = document.createElement('div');
     collapseBtn.className = 'acct-dock-collapse-btn';
     collapseBtn.title = dockState.collapsed ? t.expandDock : t.collapseDock;
-    collapseBtn.innerHTML = uiIcon(dockState.collapsed ? 'chevronUp' : 'chevronDown', 13);
+    collapseBtn.replaceChildren(createSvgElement(getCollapseIconName(), 13));
     collapseBtn.onclick = (e) => {
       e.stopPropagation();
       if (dockState.collapsed) {
         dockState.collapsed = false;
-        dockContainer.classList.remove('collapsed');
+        dockContainer.classList.remove('collapsed', 'force-collapsed');
       } else {
         dockState.collapsed = true;
-        dockContainer.classList.add('collapsed');
+        dockContainer.classList.add('collapsed', 'force-collapsed');
         if (dockState.pinned) {
           dockState.pinned = false;
           try { localStorage.setItem('acct_dock_pinned', '0'); } catch {}
@@ -4918,7 +5859,7 @@ function injectExportButton() {}
     const pinBtn = document.createElement('div');
     pinBtn.className = 'acct-dock-pin-btn' + (dockState.pinned ? ' pinned' : '');
     pinBtn.title = dockState.pinned ? t.unpinDock : t.pinDock;
-    pinBtn.innerHTML = uiIcon('pin', 13);
+    pinBtn.replaceChildren(createSvgElement('pin', 13));
     pinBtn.onclick = (e) => {
       e.stopPropagation();
       dockState.pinned = !dockState.pinned;
@@ -4940,7 +5881,7 @@ function injectExportButton() {}
 
     const hubBtn = document.createElement('div');
     hubBtn.className = 'acct-dock-hub-btn';
-    hubBtn.innerHTML = uiIcon('grid', 15);
+    hubBtn.replaceChildren(createSvgElement('grid', 15));
     hubBtn.title = t.openAccountHubTooltip;
 
     const hubTooltip = document.createElement('div');
@@ -4952,7 +5893,7 @@ function injectExportButton() {}
     hubBadge.className = 'acct-dock-tooltip-badge';
     hubBadge.style.background = 'rgba(99, 102, 241, 0.25)';
     hubBadge.style.color = '#818cf8';
-    hubBadge.textContent = 'Grade';
+    hubBadge.textContent = t.gridBadge;
     hubTooltip.appendChild(hubBadge);
     hubBtn.appendChild(hubTooltip);
 
@@ -5024,7 +5965,8 @@ function injectExportButton() {}
       // 0% 时不展示进度段（底环完整显露）；非 0% 时保证按比例并带圆润线帽
       const strokeOffset = pct === 0 ? circumference : +(circumference * (1 - pct / 100)).toFixed(2);
 
-      const ringSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const ringSvg = document.createElementNS(svgNS, 'svg');
       ringSvg.setAttribute('class', 'acct-dock-ring');
       // 只裁掉外环外侧的空白: 视口取 (1,1)-(35,35), 外环 (直径 33) 与头像按 1:1 显示, 尺寸不变
       ringSvg.setAttribute('viewBox', '1 1 34 34');
@@ -5036,10 +5978,27 @@ function injectExportButton() {}
       ringSvg.style.width = '34px';
       ringSvg.style.height = '34px';
       ringSvg.style.pointerEvents = 'none';
-      ringSvg.innerHTML = `
-        <circle class="acct-dock-ring-bg" cx="18" cy="18" r="${radius}" stroke-width="2.6" fill="none" />
-        <circle class="acct-dock-ring-progress" cx="18" cy="18" r="${radius}" stroke-width="2.6" stroke="${ringColor}" stroke-linecap="round" stroke-dasharray="${circumference}" stroke-dashoffset="${strokeOffset}" fill="none" transform="rotate(-90 18 18)" style="${glowFilter}" />
-      `;
+      const ringBg = document.createElementNS(svgNS, 'circle');
+      ringBg.setAttribute('class', 'acct-dock-ring-bg');
+      ringBg.setAttribute('cx', '18');
+      ringBg.setAttribute('cy', '18');
+      ringBg.setAttribute('r', String(radius));
+      ringBg.setAttribute('stroke-width', '2.6');
+      ringBg.setAttribute('fill', 'none');
+      const ringProg = document.createElementNS(svgNS, 'circle');
+      ringProg.setAttribute('class', 'acct-dock-ring-progress');
+      ringProg.setAttribute('cx', '18');
+      ringProg.setAttribute('cy', '18');
+      ringProg.setAttribute('r', String(radius));
+      ringProg.setAttribute('stroke-width', '2.6');
+      ringProg.setAttribute('stroke', ringColor);
+      ringProg.setAttribute('stroke-linecap', 'round');
+      ringProg.setAttribute('stroke-dasharray', String(circumference));
+      ringProg.setAttribute('stroke-dashoffset', String(strokeOffset));
+      ringProg.setAttribute('fill', 'none');
+      ringProg.setAttribute('transform', 'rotate(-90 18 18)');
+      if (glowFilter) ringProg.setAttribute('style', glowFilter);
+      ringSvg.append(ringBg, ringProg);
       item.appendChild(ringSvg);
 
       // 内层账号圆形头像 (25px 直径，居中陈列，与外圈 30.4px 环保留 1.4px 间隙，形成悬浮活动环)
@@ -5060,182 +6019,115 @@ function injectExportButton() {}
       indRight.className = 'acct-dock-drop-indicator right';
       item.appendChild(indRight);
 
-      // Tooltip 增强 (向上弹出)
-      const tooltip = document.createElement('div');
-      tooltip.className = 'acct-dock-tooltip';
-      tooltip.style.flexDirection = 'column';
-      tooltip.style.alignItems = 'flex-start';
-      tooltip.style.gap = '3px';
-
-      const tooltipTop = document.createElement('div');
-      tooltipTop.style.display = 'flex';
-      tooltipTop.style.alignItems = 'center';
-      tooltipTop.style.gap = '6px';
-
-      const nameSpan = document.createElement('span');
-      nameSpan.textContent = p.name;
-      tooltipTop.appendChild(nameSpan);
-
-      if (p.id === dockState.activeProfileId) {
-        const badge = document.createElement('span');
-        badge.className = 'acct-dock-tooltip-badge';
-        badge.textContent = t.currentAccountBadge;
-        tooltipTop.appendChild(badge);
-      } else {
-        const hint = document.createElement('span');
-        hint.className = 'acct-dock-tooltip-hint';
-        hint.textContent = t.clickToSwitch;
-        tooltipTop.appendChild(hint);
-      }
-      tooltip.appendChild(tooltipTop);
-
-      const usageRow = document.createElement('div');
-      usageRow.style.fontSize = '11px';
-      usageRow.style.color = ringColor;
-      usageRow.style.display = 'flex';
-      usageRow.style.alignItems = 'center';
-      usageRow.style.gap = '6px';
-      const usageNote = pct >= 95 ? ' (Cota esgotada)' : (pct === 0 ? ' (Cota livre)' : '');
-      const displayUsageText = p.usageText ? (p.usageText.includes('%') ? p.usageText : `${pct}%`) : `${pct}%`;
-      const usageDotEl = document.createElement('span');
-      usageDotEl.className = 'acct-status-dot';
-      usageDotEl.style.background = ringColor;
-      const usageTextEl = document.createElement('span');
-      usageTextEl.textContent = `Uso: ${displayUsageText}${usageNote}`;
-      usageRow.append(usageDotEl, usageTextEl);
-      tooltip.appendChild(usageRow);
-
-      // 独立重置时间行 (光标悬停在切换框时高亮突出显示)
-      const resetRow = document.createElement('div');
-      resetRow.style.fontSize = '11px';
-      resetRow.style.display = 'flex';
-      resetRow.style.alignItems = 'center';
-      resetRow.style.gap = '5px';
-      resetRow.style.marginTop = '1px';
+      item.dataset.profileId = p.id;
       const displayReset = p.tokenResetAt ? formatDateTime(p.tokenResetAt) : '';
       const countdown = p.tokenResetAt ? formatResetCountdown(p.tokenResetAt) : '';
-      if (displayReset) {
-        resetRow.style.color = '#38bdf8';
-        const resetIconEl = document.createElement('span');
-        resetIconEl.style.display = 'inline-flex';
-        resetIconEl.innerHTML = uiIcon('clock', 12);
-        const resetTextEl = document.createElement('span');
-        resetTextEl.textContent = `Redefinição: ${displayReset}`;
-        resetRow.append(resetIconEl, resetTextEl);
-        if (countdown) {
-          const cdEl = document.createElement('span');
-          cdEl.style.cssText = 'opacity:0.8;font-size:10px;margin-left:2px;';
-          cdEl.textContent = `(${countdown})`;
-          resetRow.appendChild(cdEl);
-        }
-      } else {
-        resetRow.style.color = 'rgba(255, 255, 255, 0.45)';
-        resetRow.innerHTML = `${uiIcon('clock', 12)}<span>Redefinição: Não sincronizado</span>`;
-      }
-      tooltip.appendChild(resetRow);
-
-      item.appendChild(tooltip);
-
-      // 原生 title 属性保底提示
       const titleCountdown = countdown ? ` (${countdown})` : '';
-      item.title = `${p.name} · Uso: ${p.usageText || (pct + '%')} · Redefinição: ${displayReset || 'Não sincronizado'}${titleCountdown}`;
+      item.title = `${p.name} · ${t.usageLabelLine(p.usageText || (pct + '%'), '')} · ${displayReset ? t.resetLabelLine(displayReset) : t.resetNotSynced}${titleCountdown}`;
 
-      // 点击切换 (防拖拽结束误触)
+      // Clique confiável para trocar de conta (não conflita com arraste de reordenação)
       item.onclick = () => {
         if (Date.now() - dragJustEndedAt < 250) return;
         if (p.id !== dockState.activeProfileId) {
           dockState.switchingTargetId = p.id;
           renderDock();
-          ipcRenderer.invoke('account:switch', { id: p.id }).catch(() => {});
+          const targetSwitchId = p.id;
+          setTimeout(() => {
+            if (dockState.switchingTargetId === targetSwitchId) {
+              dockState.switchingTargetId = null;
+              renderDock();
+            }
+          }, 5000);
+          ipcRenderer.invoke('account:switch', { id: p.id }).then((res) => {
+            if (res && res.activeProfileId && dockState.switchingTargetId === res.activeProfileId) {
+              dockState.switchingTargetId = null;
+              renderDock();
+            }
+          }).catch(() => {
+            if (dockState.switchingTargetId === targetSwitchId) {
+              dockState.switchingTargetId = null;
+              renderDock();
+            }
+          });
         }
       };
 
-      // 拖拽排序逻辑 (仅在账号数量 > 1 时启用)
+      // Reordenação por ponteiro com limiar de 6px (suporta horizontal e vertical sem bloquear cliques)
       if (canDrag) {
-        item.draggable = true;
+        item.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          const startX = e.clientX;
+          const startY = e.clientY;
+          let moved = false;
+          let activeTargetId = null;
+          let insertBefore = true;
 
-        item.addEventListener('dragstart', (e) => {
-          isDraggingAccount = true;
-          draggedAccountId = p.id;
-          item.classList.add('dragging');
-          cancelAutoCollapse();
-          if (e.dataTransfer) {
-            e.dataTransfer.effectAllowed = 'move';
-            try { e.dataTransfer.setData('text/plain', p.id); } catch {}
-          }
-        });
-
-        item.addEventListener('dragover', (e) => {
-          if (!isDraggingAccount || draggedAccountId === p.id) return;
-          e.preventDefault();
-          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-
-          const rect = item.getBoundingClientRect();
-          const midX = rect.left + rect.width / 2;
-          if (e.clientX < midX) {
-            if (!item.classList.contains('drop-target-before')) {
-              item.classList.add('drop-target-before');
-              item.classList.remove('drop-target-after');
+          const onMove = (mv) => {
+            const dx = mv.clientX - startX;
+            const dy = mv.clientY - startY;
+            if (!moved && Math.hypot(dx, dy) < 6) return;
+            if (!moved) {
+              moved = true;
+              isDraggingAccount = true;
+              draggedAccountId = p.id;
+              item.classList.add('dragging');
+              cancelAutoCollapse();
             }
-          } else {
-            if (!item.classList.contains('drop-target-after')) {
-              item.classList.add('drop-target-after');
-              item.classList.remove('drop-target-before');
-            }
-          }
-        });
-
-        item.addEventListener('dragleave', (e) => {
-          const rect = item.getBoundingClientRect();
-          if (e.clientY < rect.top || e.clientY >= rect.bottom || e.clientX < rect.left || e.clientX >= rect.right) {
-            item.classList.remove('drop-target-before', 'drop-target-after');
-          }
-        });
-
-        item.addEventListener('drop', (e) => {
-          e.preventDefault();
-          if (!isDraggingAccount || !draggedAccountId || draggedAccountId === p.id) {
             cleanupAllDropIndicators();
-            return;
-          }
-
-          const isBefore = item.classList.contains('drop-target-before');
-          cleanupAllDropIndicators();
-
-          const currentProfiles = [...(dockState.profiles || [])];
-          const srcIdx = currentProfiles.findIndex((x) => x.id === draggedAccountId);
-          const targetIdx = currentProfiles.findIndex((x) => x.id === p.id);
-
-          if (srcIdx !== -1 && targetIdx !== -1 && srcIdx !== targetIdx) {
-            const [moved] = currentProfiles.splice(srcIdx, 1);
-            let insertIdx = currentProfiles.findIndex((x) => x.id === p.id);
-            if (!isBefore) {
-              insertIdx += 1;
+            activeTargetId = null;
+            const isVert = dockState.position === 'left' || dockState.position === 'right';
+            const candidates = Array.from(list.querySelectorAll('.acct-dock-item'));
+            for (const cand of candidates) {
+              const cid = cand.dataset.profileId;
+              if (!cid || cid === draggedAccountId) continue;
+              const cr = cand.getBoundingClientRect();
+              if (mv.clientX >= cr.left - 4 && mv.clientX <= cr.right + 4 &&
+                  mv.clientY >= cr.top - 4 && mv.clientY <= cr.bottom + 4) {
+                activeTargetId = cid;
+                insertBefore = isVert
+                  ? (mv.clientY < cr.top + cr.height / 2)
+                  : (mv.clientX < cr.left + cr.width / 2);
+                cand.classList.add(insertBefore ? 'drop-target-before' : 'drop-target-after');
+                break;
+              }
             }
-            currentProfiles.splice(insertIdx, 0, moved);
+          };
 
-            // 本地即时响应重排
-            dockState.profiles = currentProfiles;
-            renderDock();
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            if (!moved) return;
+            dragJustEndedAt = Date.now();
+            isDraggingAccount = false;
+            const srcId = draggedAccountId;
+            draggedAccountId = null;
+            item.classList.remove('dragging');
+            cleanupAllDropIndicators();
+            if (activeTargetId && srcId && activeTargetId !== srcId) {
+              const currentProfiles = [...(dockState.profiles || [])];
+              const srcIdx = currentProfiles.findIndex((x) => x.id === srcId);
+              const tgtIdx = currentProfiles.findIndex((x) => x.id === activeTargetId);
+              if (srcIdx !== -1 && tgtIdx !== -1 && srcIdx !== tgtIdx) {
+                const [movedProf] = currentProfiles.splice(srcIdx, 1);
+                let insertIdx = currentProfiles.findIndex((x) => x.id === activeTargetId);
+                if (!insertBefore) insertIdx += 1;
+                currentProfiles.splice(insertIdx, 0, movedProf);
+                dockState.profiles = currentProfiles;
+                renderDock();
+                ipcRenderer.invoke('account:reorder', {
+                  orderedIds: currentProfiles.map((x) => x.id),
+                }).catch((err) => {
+                  console.warn('[Account] Reorder sync error:', err);
+                });
+              }
+            }
+            if (!dockState.pinned) scheduleAutoCollapse(350);
+          };
 
-            // 持久化到主进程
-            ipcRenderer.invoke('account:reorder', {
-              orderedIds: currentProfiles.map((x) => x.id),
-            }).catch((err) => {
-              console.warn('[Account] Reorder sync error:', err);
-            });
-          }
-        });
-
-        item.addEventListener('dragend', () => {
-          dragJustEndedAt = Date.now();
-          isDraggingAccount = false;
-          draggedAccountId = null;
-          item.classList.remove('dragging');
-          cleanupAllDropIndicators();
-          if (!dockState.pinned) {
-            scheduleAutoCollapse(350);
-          }
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
         });
       }
 
@@ -5248,9 +6140,10 @@ function injectExportButton() {}
     dockContainer.appendChild(list);
 
     // 账号列表横向位置保护：杜绝 scrollIntoView 导致整条 dock 偏移或左侧账号隐藏
-    // 位置自检: 若账号栏没贴着窗口底部, 在开发者工具控制台留下诊断信息, 便于定位是哪条样式影响了它
+    // 位置自检: 仅当停靠底部时检测是否贴底
     requestAnimationFrame(() => {
       try {
+        if (dockState.position !== 'bottom') return;
         if (!dockContainer || !dockContainer.isConnected || dockContainer.classList.contains('collapsed')) return;
         const r = dockContainer.getBoundingClientRect();
         if (r.height > 0 && window.innerHeight - r.bottom > 60) {
@@ -5306,7 +6199,7 @@ function injectExportButton() {}
     addBtn.className = 'acct-dock-add-btn';
     addBtn.type = 'button';
     addBtn.title = t.addAccountTooltip;
-    addBtn.innerHTML = uiIcon('plus', 14);
+    addBtn.replaceChildren(createSvgElement('plus', 14));
     addBtn.onclick = () => {
       showPromptModal(t.addAccountPromptTitle, t.addAccountDefaultName(profilesToRender.length + 1), (name) => {
         ipcRenderer.invoke('account:add', { name }).catch(() => {});
@@ -5319,7 +6212,7 @@ function injectExportButton() {}
     themeBtn.id = 'acct-dock-theme-toggle';
     themeBtn.className = 'acct-dock-add-btn';
     themeBtn.type = 'button';
-    themeBtn.innerHTML = currentTheme === 'light' ? uiIcon('sun', 14) : uiIcon('moon', 14);
+    themeBtn.replaceChildren(createSvgElement(currentTheme === 'light' ? 'sun' : 'moon', 14));
     themeBtn.title = currentTheme === 'light' ? t.themeLightTooltip : t.themeDarkTooltip;
     themeBtn.onclick = () => {
       const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
@@ -5327,13 +6220,31 @@ function injectExportButton() {}
     };
     rightSection.appendChild(themeBtn);
 
+    // ⛶ Tela Cheia / Fullscreen 快捷按钮
+    const fsBtn = document.createElement('button');
+    fsBtn.id = 'acct-dock-fullscreen-btn';
+    fsBtn.className = 'acct-dock-add-btn' + (isWindowFullscreen ? ' active' : '');
+    fsBtn.type = 'button';
+    fsBtn.replaceChildren(createSvgElement(isWindowFullscreen ? 'minimize' : 'maximize', 14));
+    fsBtn.title = t.fullscreenTooltip;
+    fsBtn.onclick = (e) => {
+      e.stopPropagation();
+      ipcRenderer.invoke('window:toggle-fullscreen').then((res) => {
+        if (res && typeof res.fullScreen === 'boolean') {
+          isWindowFullscreen = res.fullScreen;
+          syncFullscreenButtonsUI();
+        }
+      }).catch(() => {});
+    };
+    rightSection.appendChild(fsBtn);
+
     // ⚙ 配置与自动化控制中心按钮 (Settings & Auto-Allow Center)
     const settingsBtn = document.createElement('button');
     settingsBtn.id = 'acct-dock-settings-btn';
     settingsBtn.className = 'acct-dock-add-btn';
     settingsBtn.type = 'button';
     settingsBtn.style.position = 'relative';
-    settingsBtn.innerHTML = uiIcon('settings', 14);
+    settingsBtn.replaceChildren(createSvgElement('settings', 14));
     settingsBtn.title = t.settingsCenterTooltip;
 
     // 右下角微型自动化状态指示圆点
@@ -5387,8 +6298,22 @@ function injectExportButton() {}
         if (dockState.pinned) {
           dockState.collapsed = false;
         }
-        applyDockPinnedOffset(dockState.pinned);
       }
+      if (newState.dockPosition) {
+        dockState.position = normalizeDockPosition(newState.dockPosition);
+        try { localStorage.setItem('acct_dock_position', dockState.position); } catch {}
+      }
+      if (newState.dockFreePos !== undefined) {
+        dockState.freePos = normalizeFreePos(newState.dockFreePos);
+        try {
+          if (dockState.freePos && dockState.position === 'free') {
+            localStorage.setItem('acct_dock_free_pos', JSON.stringify(dockState.freePos));
+          } else {
+            localStorage.removeItem('acct_dock_free_pos');
+          }
+        } catch {}
+      }
+      applyDockPinnedOffset(dockState.pinned);
       renderDock();
       if (dockState.hubOpen) {
         renderAccountHub();
@@ -5409,8 +6334,10 @@ function injectExportButton() {}
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && dockState.hubOpen) {
-      closeAccountHub();
+    if (e.key === 'Escape') {
+      if (activeContextMenu) closeContextMenu();
+      else if (activeModal) closeModal();
+      else if (dockState.hubOpen) closeAccountHub();
     }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'g' || e.key === 'G')) {
       e.preventDefault();
@@ -5422,7 +6349,20 @@ function injectExportButton() {}
     }
   });
 
+  window.addEventListener('resize', () => {
+    if (dockState.position === 'free' && dockContainer && dockContainer.isConnected) {
+      applyFreeDockCoords(dockState.freePos);
+    }
+    updateDockSpace();
+  });
+
+  let dockStateLoaded = false;
+  let dockSyncInFlight = false;
   function startDock() {
+    if (!document.documentElement || !document.body) return;
+    if (dockContainer && dockContainer.isConnected && dockStateLoaded) {
+      return;
+    }
     try {
       const saved = localStorage.getItem('acct_dock_pinned');
       if (saved !== null) {
@@ -5432,11 +6372,21 @@ function injectExportButton() {}
         dockState.pinned = true;
         dockState.collapsed = false;
       }
+      const savedPos = localStorage.getItem('acct_dock_position');
+      if (savedPos) dockState.position = normalizeDockPosition(savedPos);
+      const rawFree = localStorage.getItem('acct_dock_free_pos');
+      if (rawFree) dockState.freePos = normalizeFreePos(JSON.parse(rawFree));
     } catch {}
     injectDockStyles();
-    renderDock(); // 先用初始数据渲染，确保绝不空白
-    applyDockPinnedOffset(dockState.pinned);
+    if (!dockContainer || !dockContainer.isConnected || dockContainer.children.length === 0) {
+      renderDock();
+      applyDockPinnedOffset(dockState.pinned);
+    }
+    if (dockStateLoaded || dockSyncInFlight) return;
+    dockSyncInFlight = true;
     ipcRenderer.invoke('account:get-state').then((res) => {
+      dockSyncInFlight = false;
+      dockStateLoaded = true;
       if (res) {
         dockState.profiles = res.profiles || [];
         dockState.activeProfileId = res.activeProfileId || 'default';
@@ -5448,6 +6398,12 @@ function injectExportButton() {}
             dockState.collapsed = false;
           }
         }
+        if (res.dockPosition) {
+          dockState.position = normalizeDockPosition(res.dockPosition);
+        }
+        if (res.dockFreePos !== undefined) {
+          dockState.freePos = normalizeFreePos(res.dockFreePos);
+        }
       }
       applyDockPinnedOffset(dockState.pinned);
       renderDock();
@@ -5456,13 +6412,14 @@ function injectExportButton() {}
       }
       scheduleAgentAvatarSync(600);
     }).catch(() => {
+      dockSyncInFlight = false;
       applyDockPinnedOffset(dockState.pinned);
       renderDock();
     });
   }
 
   function renderProfileAvatar(el, profile) {
-    el.innerHTML = '';
+    el.replaceChildren();
     el.classList.remove('has-img');
     el.style.backgroundColor = (profile && profile.color) || '#3b82f6';
     const src = profile && profile.avatarDataUrl;
@@ -5473,7 +6430,7 @@ function injectExportButton() {}
       img.alt = (profile && profile.name) || 'Agent';
       img.draggable = false;
       img.onerror = () => {
-        el.innerHTML = '';
+        el.replaceChildren();
         el.classList.remove('has-img');
         el.style.backgroundColor = (profile && profile.color) || '#3b82f6';
         el.textContent = getInitials(profile && profile.name);
@@ -5490,40 +6447,71 @@ function injectExportButton() {}
       const nw = img.naturalWidth || img.width;
       const nh = img.naturalHeight || img.height;
       if (!nw || !nh) return null;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
       const side = Math.min(nw, nh);
       const sx = Math.max(0, (nw - side) / 2);
       const sy = Math.max(0, (nh - side) / 3);
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-      return canvas.toDataURL('image/webp', 0.88);
+      for (const dim of [size, 72]) {
+        const canvas = document.createElement('canvas');
+        canvas.width = dim;
+        canvas.height = dim;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, dim, dim);
+        for (const q of [0.88, 0.72, 0.55]) {
+          const out = canvas.toDataURL('image/webp', q);
+          if (out && out.length <= 240000) return out;
+        }
+      }
+      return null;
     } catch {
       return null;
     }
   }
 
+  function dataUrlToSquareWebp(rawDataUrl, size = 96) {
+    return new Promise((resolve) => {
+      const tmp = new Image();
+      tmp.onload = () => resolve(imageToSquareDataUrl(tmp, size) || null);
+      tmp.onerror = () => resolve(null);
+      tmp.src = rawDataUrl;
+    });
+  }
+
   function pickCustomProfileAvatar(profile) {
+    const t = getT();
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/png,image/jpeg,image/webp,image/gif';
     input.style.display = 'none';
+    const cleanup = () => { if (input.parentNode) input.parentNode.removeChild(input); };
+    input.addEventListener('cancel', cleanup);
     input.onchange = () => {
       const file = input.files && input.files[0];
-      if (!file) { input.remove(); return; }
+      if (!file) { cleanup(); return; }
       const reader = new FileReader();
-      reader.onload = () => {
-        const tmp = new Image();
-        tmp.onload = () => {
-          const dataUrl = imageToSquareDataUrl(tmp, 96) || String(reader.result || '');
-          if (dataUrl) {
-            ipcRenderer.invoke('account:set-avatar', { id: profile.id, avatarDataUrl: dataUrl, manual: true }).catch(() => {});
+      reader.onload = async () => {
+        try {
+          const raw = String(reader.result || '');
+          const compressed = await dataUrlToSquareWebp(raw, 96);
+          const dataUrl = compressed || (raw.length <= 250000 ? raw : '');
+          if (!dataUrl) {
+            showToast(t.avatarErrorToast('Avatar too large'), 'error');
+            return;
           }
-          input.remove();
-        };
-        tmp.onerror = () => input.remove();
-        tmp.src = String(reader.result || '');
+          const res = await ipcRenderer.invoke('account:set-avatar', { id: profile.id, avatarDataUrl: dataUrl, manual: true });
+          if (res && res.ok) {
+            showToast(t.avatarUpdatedToast, 'success');
+          } else {
+            showToast(t.avatarErrorToast((res && res.error) || 'Failed'), 'error');
+          }
+        } catch (err) {
+          showToast(t.avatarErrorToast(err.message), 'error');
+        } finally {
+          cleanup();
+        }
+      };
+      reader.onerror = () => {
+        showToast(t.avatarErrorToast('Read failed'), 'error');
+        cleanup();
       };
       reader.readAsDataURL(file);
     };
@@ -5533,9 +6521,20 @@ function injectExportButton() {}
 
   let _avatarSyncTimer = null;
   let _lastAutoAvatarSrc = '';
+  let _avatarSyncInFlight = false;
   function scheduleAgentAvatarSync(delay = 1200) {
     clearTimeout(_avatarSyncTimer);
     _avatarSyncTimer = setTimeout(syncActiveAgentAvatar, delay);
+  }
+
+  function hasRoundedAncestor(el, width) {
+    let cur = el;
+    for (let depth = 0; depth < 3 && cur; depth++, cur = cur.parentElement) {
+      const cs = window.getComputedStyle(cur);
+      if (parseFloat(cs.borderTopLeftRadius) >= width * 0.35) return true;
+      if (/rounded-full|avatar|circle/i.test(String(cur.className || ''))) return true;
+    }
+    return false;
   }
 
   function findAgentAvatarImg() {
@@ -5544,29 +6543,20 @@ function injectExportButton() {}
     let bestScore = 0;
     for (const img of imgs) {
       if (!img.complete || !img.naturalWidth || !img.naturalHeight) continue;
-      if (img.closest('#acct-dock, #acct-settings-pop, #acct-hub-overlay, .acct-context-menu')) continue;
+      if (img.closest('#acct-dock, #acct-settings-pop, #acct-hub-overlay, .acct-context-menu, .acct-modal-overlay')) continue;
       const src = img.currentSrc || img.src || '';
       if (!src || src.startsWith('data:image/svg+xml') || /\.svg(\?|$)/i.test(src)) continue;
       const rect = img.getBoundingClientRect();
-      if (rect.width < 26 || rect.height < 26 || rect.width > 260 || rect.height > 260) continue;
+      if (rect.width < 26 || rect.height < 26 || rect.width > 360 || rect.height > 360) continue;
       const ratio = rect.width / rect.height;
-      if (ratio < 0.78 || ratio > 1.28) continue;
+      if (ratio < 0.75 || ratio > 1.33) continue;
 
-      let score = 0;
-      const cs = window.getComputedStyle(img);
-      const parentCs = img.parentElement ? window.getComputedStyle(img.parentElement) : null;
-      const isRound = (
-        parseFloat(cs.borderTopLeftRadius) >= rect.width * 0.38 ||
-        (parentCs && parseFloat(parentCs.borderTopLeftRadius) >= rect.width * 0.38) ||
-        /rounded-full|avatar|circle/i.test(`${img.className} ${img.parentElement ? img.parentElement.className : ''}`)
-      );
-      if (isRound) score += 45;
-      else continue;
+      if (!hasRoundedAncestor(img, rect.width)) continue;
+      let score = 45;
 
       const metaText = `${img.alt || ''} ${img.title || ''} ${img.className || ''} ${src}`.toLowerCase();
       if (/avatar|agent|bot|muse|assistant|profile|portrait|persona/.test(metaText)) score += 30;
       if (/scontent|fbcdn|cloudfront|googleusercontent|blob:|data:image\/(png|jpeg|webp)/.test(metaText)) score += 15;
-      // Prefer prominent circular avatars (like agent profile card or sidebar header)
       if (rect.width >= 48 && rect.width <= 180) score += 20;
       if (rect.top >= 0 && rect.top <= window.innerHeight) score += 10;
 
@@ -5578,7 +6568,36 @@ function injectExportButton() {}
     return bestScore >= 55 ? best : null;
   }
 
-  function syncActiveAgentAvatar() {
+  async function resolveAvatarDataUrl(img, profileId, rawSrc) {
+    const direct = imageToSquareDataUrl(img, 96);
+    if (direct) return direct;
+    if (rawSrc.startsWith('blob:')) {
+      try {
+        const blob = await fetch(rawSrc).then((r) => r.blob());
+        const b64 = await new Promise((resolve) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(String(fr.result || ''));
+          fr.onerror = () => resolve('');
+          fr.readAsDataURL(blob);
+        });
+        if (b64) return (await dataUrlToSquareWebp(b64, 96)) || (b64.length <= 250000 ? b64 : '');
+      } catch {}
+    }
+    if (/^https?:\/\//i.test(rawSrc)) {
+      try {
+        const res = await ipcRenderer.invoke('account:fetch-avatar-data-url', { id: profileId, url: rawSrc });
+        if (res && res.ok && res.dataUrl) {
+          return (await dataUrlToSquareWebp(res.dataUrl, 96)) || (res.dataUrl.length <= 250000 ? res.dataUrl : rawSrc);
+        }
+      } catch {}
+      return rawSrc;
+    }
+    return '';
+  }
+
+  async function syncActiveAgentAvatar() {
+    if (_avatarSyncInFlight) return;
+    _avatarSyncInFlight = true;
     try {
       const activeId = dockState.activeProfileId;
       if (!activeId) return;
@@ -5588,11 +6607,15 @@ function injectExportButton() {}
       if (!img) return;
       const rawSrc = img.currentSrc || img.src || '';
       if (!rawSrc || rawSrc === _lastAutoAvatarSrc) return;
-      const dataUrl = imageToSquareDataUrl(img, 96) || (/^(https?:\/\/|data:image\/)/i.test(rawSrc) ? rawSrc : '');
+      const dataUrl = await resolveAvatarDataUrl(img, activeId, rawSrc);
       if (!dataUrl || dataUrl === profile.avatarDataUrl) return;
       _lastAutoAvatarSrc = rawSrc;
-      ipcRenderer.invoke('account:set-avatar', { id: activeId, avatarDataUrl: dataUrl, manual: false }).catch(() => {});
-    } catch {}
+      await ipcRenderer.invoke('account:set-avatar', { id: activeId, avatarDataUrl: dataUrl, manual: false }).catch(() => {});
+    } catch {
+      // ignore non-critical avatar sync failures
+    } finally {
+      _avatarSyncInFlight = false;
+    }
   }
 
   // 动态监听 DOM 变化以确保 SPA 路由切换时输入框避让生效
@@ -5977,18 +7000,29 @@ function injectExportButton() {}
       `;
 
       const formattedSize = formatBytes(fileSize);
-      const sizeHtml = formattedSize ? `<span style="font-size:11px;opacity:0.65;font-weight:400;margin-left:6px;">(${formattedSize})</span>` : '';
 
-      const header = document.createElement('div');
+      const badgeCircle = domEl('span');
+      badgeCircle.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:${isSuccess ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.16)'};`;
+      badgeCircle.appendChild(createSvgElement(isSuccess ? 'check' : 'alert', 13));
+
+      let sizeSpan = null;
+      if (formattedSize) {
+        sizeSpan = domEl('span', { text: `(${formattedSize})` });
+        sizeSpan.style.cssText = 'font-size:11px;opacity:0.65;font-weight:400;margin-left:6px;';
+      }
+
+      const headerTitle = domEl('div', {},
+        badgeCircle,
+        domEl('span', { text: isSuccess ? t.downloadCompleteTitle : t.downloadFailedTitle }),
+        sizeSpan
+      );
+      headerTitle.style.cssText = `display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:${isSuccess ? '#10b981' : '#ef4444'};`;
+
+      const closeBtn = domEl('button', { className: 'acct-toast-close', title: t.closeToast, type: 'button' }, createSvgElement('close', 14));
+      closeBtn.style.cssText = 'background:none;border:none;cursor:pointer;color:inherit;opacity:0.65;padding:3px;border-radius:6px;line-height:1;display:inline-flex;align-items:center;justify-content:center;';
+
+      const header = domEl('div', {}, headerTitle, closeBtn);
       header.style.cssText = 'display: flex; align-items: center; justify-content: space-between; gap: 8px;';
-      header.innerHTML = `
-        <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:${isSuccess ? '#10b981' : '#ef4444'};">
-          <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:${isSuccess ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.16)'};">${uiIcon(isSuccess ? 'check' : 'alert', 13)}</span>
-          <span>${isSuccess ? t.downloadCompleteTitle : t.downloadFailedTitle}</span>
-          ${sizeHtml}
-        </div>
-        <button class="acct-toast-close" title="${t.closeToast}" style="background:none;border:none;cursor:pointer;color:inherit;opacity:0.65;padding:3px;border-radius:6px;line-height:1;display:inline-flex;align-items:center;justify-content:center;">${uiIcon('close', 14)}</button>
-      `;
 
       const body = document.createElement('div');
       body.style.cssText = `
@@ -6008,7 +7042,7 @@ function injectExportButton() {}
 
       if (isSuccess && savePath) {
         const btnFolder = document.createElement('button');
-        btnFolder.innerHTML = `${uiIcon('folder', 13)}<span>${t.openFolder}</span>`;
+        setNodeContent(btnFolder, 'folder', 13, t.openFolder);
         btnFolder.style.cssText = `
           flex: 1;
           padding: 6px 10px;
@@ -6034,7 +7068,7 @@ function injectExportButton() {}
         actions.appendChild(btnFolder);
 
         const btnFile = document.createElement('button');
-        btnFile.innerHTML = `${uiIcon('external', 13)}<span>${t.openFile}</span>`;
+        setNodeContent(btnFile, 'external', 13, t.openFile);
         btnFile.style.cssText = `
           padding: 6px 10px;
           font-size: 11.5px;
@@ -6091,13 +7125,10 @@ function injectExportButton() {}
       toast.onmouseleave = startDismiss;
       startDismiss();
 
-      const closeBtn = header.querySelector('.acct-toast-close');
-      if (closeBtn) {
-        closeBtn.onclick = (e) => {
-          e.stopPropagation();
-          removeToast();
-        };
-      }
+      closeBtn.onclick = (e) => {
+        e.stopPropagation();
+        removeToast();
+      };
     } catch (e) {
       console.warn('[Preload] showDownloadToast error:', e);
     }

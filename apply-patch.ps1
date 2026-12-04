@@ -1,4 +1,9 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿param(
+  [ValidateSet('', 'pt-BR', 'en', 'zh-CN')]
+  [string]$Locale = ''
+)
+
+$ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $museDir = Join-Path $env:LOCALAPPDATA 'Programs\Muse'
@@ -21,7 +26,7 @@ $packedAsar = Join-Path $env:TEMP ("muse-app-" + [Guid]::NewGuid().ToString('N')
 try {
   New-Item -ItemType Directory -Force -Path $staging | Out-Null
 
-  $exclude = @('.git', '.gitignore', 'README.md', 'CONTRIBUTING.md', 'LICENSE', 'apply-patch.ps1', 'node_modules')
+  $exclude = @('.git', '.github', '.gitignore', 'README.md', 'CONTRIBUTING.md', 'LICENSE', 'apply-patch.ps1', 'node_modules', 'scripts', 'dist', 'build')
   Get-ChildItem -Path $repoRoot -Force | Where-Object { $exclude -notcontains $_.Name } | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination $staging -Recurse -Force
   }
@@ -48,32 +53,40 @@ try {
   Write-Host "Novo app.asar aplicado em: $targetAsar"
 
   $srcIco = Join-Path $repoRoot 'assets\icon.ico'
-  $dstIco = Join-Path $museDir 'muse_custom.ico'
+  $dstIco = Join-Path $museDir 'muse_desktop_icon_v2.ico'
   if (Test-Path $srcIco) {
     Copy-Item -Path $srcIco -Destination $dstIco -Force
+    Copy-Item -Path $srcIco -Destination (Join-Path $museDir 'muse_custom.ico') -Force
     try {
       $ws = New-Object -ComObject WScript.Shell
       $desktopDir = [Environment]::GetFolderPath('Desktop')
+      $oneDriveDesktop = Join-Path $env:USERPROFILE 'OneDrive\Desktop'
       $shortcuts = @(
         (Join-Path $desktopDir 'Muse.lnk'),
+        (Join-Path $oneDriveDesktop 'Muse.lnk'),
         (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Muse.lnk')
-      )
+      ) | Select-Object -Unique
       foreach ($lnk in $shortcuts) {
-        if (Test-Path $lnk) {
+        if ($lnk -and (Test-Path $lnk)) {
           $sc = $ws.CreateShortcut($lnk)
           $sc.IconLocation = "$dstIco,0"
           $sc.Save()
         }
       }
+      Start-Process 'ie4uinit.exe' -ArgumentList '-show' -NoNewWindow -Wait -ErrorAction SilentlyContinue
     } catch {}
   }
 
   $stateFile = Join-Path $env:APPDATA 'Muse\app-state.json'
   if (Test-Path $stateFile) {
     $json = Get-Content -Path $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json
-    $json.locale = 'pt-BR'
-    $json | ConvertTo-Json -Depth 20 | Set-Content -Path $stateFile -Encoding UTF8
-    Write-Host "Idioma definido para pt-BR em app-state.json"
+    $currentLoc = if ($json.PSObject.Properties['locale']) { [string]$json.locale } else { '' }
+    $targetLocale = if ($Locale) { $Locale } elseif (@('pt-BR', 'en', 'zh-CN') -contains $currentLoc) { $currentLoc } else { 'pt-BR' }
+    if ($currentLoc -ne $targetLocale) {
+      $json | Add-Member -NotePropertyName 'locale' -NotePropertyValue $targetLocale -Force
+      $json | ConvertTo-Json -Depth 20 | Set-Content -Path $stateFile -Encoding UTF8
+      Write-Host "Idioma definido para $targetLocale em app-state.json"
+    }
   }
 
   if (Test-Path $museExe) {
