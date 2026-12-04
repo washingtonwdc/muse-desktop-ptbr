@@ -106,14 +106,17 @@ function clearExecutionLog() {
 }
 
 function runPowerShell(command, cwd, timeoutMs) {
+  const isWin = process.platform === 'win32';
+  const bin = isWin ? 'powershell.exe' : 'sh';
+  const args = isWin
+    ? ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command]
+    : ['-lc', command];
+  return runScriptProcess(bin, args, cwd, timeoutMs);
+}
+
+function runScriptProcess(bin, args, cwd, timeoutMs) {
   return new Promise((resolve) => {
     const start = Date.now();
-    const isWin = process.platform === 'win32';
-    const bin = isWin ? 'powershell.exe' : 'sh';
-    const args = isWin
-      ? ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', command]
-      : ['-lc', command];
-
     let stdout = '';
     let stderr = '';
     let settled = false;
@@ -168,6 +171,17 @@ function runPowerShell(command, cwd, timeoutMs) {
   });
 }
 
+async function runTempScript(ext, content, buildCmd, cwd, timeoutMs) {
+  const tmpFile = path.join(os.tmpdir(), `muse-agent-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`);
+  await fs.promises.writeFile(tmpFile, content, 'utf8');
+  try {
+    const { bin, args } = buildCmd(tmpFile);
+    return await runScriptProcess(bin, args, cwd, timeoutMs);
+  } finally {
+    fs.promises.unlink(tmpFile).catch(() => {});
+  }
+}
+
 async function executeAgentAction(action, rawConfig) {
   const cfg = sanitizeLocalAgentConfig(rawConfig);
   if (!cfg.enabled) {
@@ -181,11 +195,11 @@ async function executeAgentAction(action, rawConfig) {
   const cwd = resolveWorkDir(cfg, action.cwd);
 
   try {
-    if (tool === 'run_powershell' || tool === 'run_command' || tool === 'shell') {
+    if (tool === 'run_powershell' || tool === 'run_command' || tool === 'shell' || tool === 'run_cmd' || tool === 'run_python') {
       if (!cfg.allowShell) {
         return { ok: false, tool, error: 'Shell execution is disabled in Local Agent settings.' };
       }
-      const cmd = String(action.command || action.cmd || '').trim();
+      const cmd = String(action.command || action.cmd || action.code || '').trim();
       if (!cmd) return { ok: false, tool, error: 'Missing command.' };
       if (isDestructiveCommand(cmd)) {
         const res = { ok: false, tool, blocked: true, error: 'Blocked potentially destructive command by safety guard.' };
@@ -196,9 +210,25 @@ async function executeAgentAction(action, rawConfig) {
       const timeoutMs = Number.isFinite(reqTimeout)
         ? Math.max(2000, Math.min(MAX_TIMEOUT_MS, Math.round(reqTimeout)))
         : DEFAULT_TIMEOUT_MS;
-      const res = await runPowerShell(cmd, cwd, timeoutMs);
-      recordLog({ tool: 'run_powershell', summary: cmd.slice(0, 140), ok: res.ok, exitCode: res.exitCode, durationMs: res.durationMs });
-      return { tool: 'run_powershell', cwd, ...res };
+
+      let res;
+      let resolvedTool = 'run_powershell';
+      if (tool === 'run_cmd' && process.platform === 'win32') {
+        resolvedTool = 'run_cmd';
+        res = await runTempScript('cmd', `@echo off\r\n${cmd}\r\n`, (f) => ({ bin: 'cmd.exe', args: ['/d', '/c', f] }), cwd, timeoutMs);
+      } else if (tool === 'run_python') {
+        resolvedTool = 'run_python';
+        res = await runTempScript('py', cmd, (f) => ({ bin: process.platform === 'win32' ? 'python' : 'python3', args: [f] }), cwd, timeoutMs);
+      } else {
+        resolvedTool = 'run_powershell';
+        if (process.platform === 'win32' && cmd.includes('\n')) {
+          res = await runTempScript('ps1', cmd, (f) => ({ bin: 'powershell.exe', args: ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', f] }), cwd, timeoutMs);
+        } else {
+          res = await runPowerShell(cmd, cwd, timeoutMs);
+        }
+      }
+      recordLog({ tool: resolvedTool, summary: cmd.slice(0, 140), ok: res.ok, exitCode: res.exitCode, durationMs: res.durationMs });
+      return { tool: resolvedTool, cwd, ...res };
     }
 
     if (tool === 'read_file') {

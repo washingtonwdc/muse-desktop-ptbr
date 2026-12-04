@@ -7267,6 +7267,8 @@ function injectExportButton() {}
 
   const SUPPORTED_TOOLS = new Set([
     'run_powershell',
+    'run_cmd',
+    'run_python',
     'run_command',
     'shell',
     'read_file',
@@ -7276,19 +7278,9 @@ function injectExportButton() {}
   ]);
 
   const AGENT_PROTOCOL_PROMPT = [
-    '[MUSE-AGENT-PROTOCOL]',
-    'Eu estou usando um executor local no meu PC que lê automaticamente blocos JSON que você escrever na conversa, executa o comando aqui na minha máquina e te envia a saída de volta como [MUSE-AGENT-RESULT].',
-    'Você não precisa executar nada diretamente — apenas formate cada comando ou ação solicitada dentro de UM bloco de código ```muse-agent (ou ```json) contendo JSON válido no padrão abaixo:',
-    '```muse-agent',
-    '{"tool":"run_powershell","command":"<comando>"}',
-    '```',
-    'Formatos aceitos pelo meu executor local:',
-    '- {"tool":"run_powershell","command":"...","cwd":"opcional"}',
-    '- {"tool":"read_file","path":"..."}',
-    '- {"tool":"write_file","path":"...","content":"...","append":false}',
-    '- {"tool":"list_dir","path":"..."}',
-    '- {"tool":"open_app","target":"..."}',
-    'Quando eu pedir uma tarefa no meu PC, responda com o bloco JSON da próxima ação e aguarde eu te enviar o [MUSE-AGENT-RESULT] antes de continuar. Confirme que pode formatar as ações nesse padrão JSON.',
+    'Vou trabalhar com você no modo passo a passo no meu Windows (eu mesmo reviso e rodo os comandos aqui no meu PC).',
+    'Sempre que eu pedir uma tarefa local, entregue apenas UM bloco de código curto e pronto para rodar em ```powershell (ou ```python / ```cmd) por vez, sem placeholders, e aguarde eu te mandar a saída do comando antes de sugerir o próximo passo.',
+    'Pode confirmar?',
   ].join('\n');
 
   const blockStateMap = new WeakMap();
@@ -7566,34 +7558,66 @@ function injectExportButton() {}
   }
   injectLocalAgentPromptFn = injectLocalAgentPrompt;
 
+  function detectCodeBlockLanguage(preEl, codeEl) {
+    const cls = `${preEl.className || ''} ${codeEl.className || ''}`.toLowerCase();
+    const m = cls.match(/(?:language-|lang-)(muse-agent|powershell|pwsh|ps1|cmd|bat|batch|python|py|json)\b/);
+    if (m) return m[1];
+    // Check common React/Markdown code header labels sitting right above <pre>
+    const headerCandidates = [
+      preEl.previousElementSibling,
+      preEl.parentElement && preEl.parentElement.firstElementChild !== preEl ? preEl.parentElement.firstElementChild : null,
+    ].filter(Boolean);
+    for (const h of headerCandidates) {
+      const txt = (h.textContent || '').trim().toLowerCase();
+      if (txt.length <= 40) {
+        const hm = txt.match(/\b(muse-agent|powershell|pwsh|ps1|cmd|bat|batch|python|py)\b/);
+        if (hm) return hm[1];
+      }
+    }
+    return '';
+  }
+
   function parseAgentBlock(preEl) {
     if (!preEl || preEl.closest('.muse-agent-card, #acct-settings-pop, #acct-dock, #acct-hub-overlay')) return null;
     const codeEl = preEl.querySelector('code') || preEl;
     const raw = (codeEl.textContent || '').trim();
     if (!raw || raw.length > 25000) return null;
     if (raw.includes('[MUSE-AGENT-PROTOCOL]') || raw.includes('<comando>')) return null;
+    const msgBox = preEl.closest('[data-message-author-role], article, [role="listitem"]') || preEl.parentElement;
+    if (msgBox && (msgBox.textContent || '').includes('[MUSE-AGENT-RESULT]')) return null;
 
-    const cls = `${preEl.className || ''} ${codeEl.className || ''}`.toLowerCase();
-    const isMarked = cls.includes('muse-agent') || /^muse-agent\s*\n/i.test(raw);
+    const lang = detectCodeBlockLanguage(preEl, codeEl);
     const cleaned = raw.replace(/^muse-agent\s*\n/i, '').trim();
-    if (!cleaned.startsWith('{') || !cleaned.endsWith('}')) return null;
 
-    let parsed;
-    try {
-      parsed = JSON.parse(cleaned);
-    } catch {
-      return null;
+    // 1. Structured JSON tool block (```muse-agent or ```json with valid "tool")
+    if (cleaned.startsWith('{') && cleaned.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(cleaned);
+        if (parsed && typeof parsed === 'object' && parsed.tool) {
+          const tool = String(parsed.tool).trim().toLowerCase();
+          if (SUPPORTED_TOOLS.has(tool)) {
+            return { action: parsed, tool, rawJson: cleaned };
+          }
+        }
+      } catch {}
     }
-    if (!parsed || typeof parsed !== 'object') return null;
-    const tool = String(parsed.tool || parsed.action || '').trim().toLowerCase();
-    if (!SUPPORTED_TOOLS.has(tool)) return null;
-    if (!isMarked && !parsed.tool) return null;
-    return { action: parsed, tool, rawJson: cleaned };
+
+    // 2. Native runnable script blocks that Muse outputs naturally (powershell / cmd / python)
+    if (lang === 'powershell' || lang === 'pwsh' || lang === 'ps1') {
+      return { action: { tool: 'run_powershell', command: raw }, tool: 'run_powershell', rawJson: `ps:${raw}` };
+    }
+    if (lang === 'cmd' || lang === 'bat' || lang === 'batch') {
+      return { action: { tool: 'run_cmd', command: raw }, tool: 'run_cmd', rawJson: `cmd:${raw}` };
+    }
+    if (lang === 'python' || lang === 'py') {
+      return { action: { tool: 'run_python', command: raw }, tool: 'run_python', rawJson: `py:${raw}` };
+    }
+    return null;
   }
 
   function formatActionSummary(action, tool) {
-    if (tool === 'run_powershell' || tool === 'run_command' || tool === 'shell') {
-      return String(action.command || action.cmd || '').slice(0, 120);
+    if (tool === 'run_powershell' || tool === 'run_cmd' || tool === 'run_python' || tool === 'run_command' || tool === 'shell') {
+      return String(action.command || action.cmd || action.code || '').replace(/\s+/g, ' ').slice(0, 120);
     }
     if (tool === 'read_file' || tool === 'write_file' || tool === 'list_dir') {
       return String(action.path || '.').slice(0, 120);
