@@ -7294,17 +7294,24 @@ function injectExportButton() {}
     style.id = 'muse-local-agent-styles';
     style.textContent = `
       .muse-agent-card {
-        margin: 6px 0 8px;
-        padding: 6px 10px;
-        border-radius: 10px;
+        margin: 8px 0 10px !important;
+        padding: 8px 10px !important;
+        border-radius: 10px !important;
         background: rgba(255, 255, 255, 0.04);
         border: 1px solid rgba(255, 255, 255, 0.1);
         color: #e2e8f0;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         font-size: 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 7px !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow: hidden !important;
+      }
+      .muse-agent-card *, .muse-agent-card *::before, .muse-agent-card *::after {
+        box-sizing: border-box !important;
       }
       [data-ui-theme="light"] .muse-agent-card {
         background: #f8fafc;
@@ -7312,28 +7319,32 @@ function injectExportButton() {}
         border-color: rgba(15, 23, 42, 0.09);
       }
       .muse-agent-card-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+        width: 100% !important;
+        min-width: 0 !important;
       }
       .muse-agent-card-meta {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
-        flex: 1;
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+        overflow: hidden !important;
       }
       .muse-agent-tool-pill {
-        padding: 1px 6px;
-        border-radius: 6px;
+        padding: 2px 7px !important;
+        border-radius: 6px !important;
         background: rgba(255, 255, 255, 0.08);
         color: #94a3b8;
-        font-size: 10.5px;
-        font-weight: 600;
+        font-size: 10.5px !important;
+        font-weight: 600 !important;
+        line-height: 1.3 !important;
         font-family: Consolas, monospace;
-        flex-shrink: 0;
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
       }
       [data-ui-theme="light"] .muse-agent-tool-pill {
         background: rgba(15, 23, 42, 0.06);
@@ -7341,30 +7352,40 @@ function injectExportButton() {}
       }
       .muse-agent-summary {
         font-family: Consolas, monospace;
-        font-size: 11px;
+        font-size: 11px !important;
+        line-height: 1.3 !important;
         opacity: 0.72;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
       }
       .muse-agent-actions {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        flex-shrink: 0;
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        width: 100% !important;
       }
       .muse-agent-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 9px;
-        border-radius: 7px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        position: static !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 5px !important;
+        padding: 5px 10px !important;
+        margin: 0 !important;
+        border-radius: 7px !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
         background: transparent;
         color: #e2e8f0;
-        font-size: 11px;
-        font-weight: 600;
+        font-size: 11.5px !important;
+        font-weight: 600 !important;
+        line-height: 1.25 !important;
+        white-space: nowrap !important;
         cursor: pointer;
+        flex-shrink: 0 !important;
         transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
       }
       .muse-agent-btn:hover:not(:disabled) {
@@ -7721,12 +7742,13 @@ function injectExportButton() {}
     const card = domEl('div', { className: 'muse-agent-card', attrs: { 'data-agent-tool': parsed.tool } },
       domEl('div', { className: 'muse-agent-card-head' },
         domEl('div', { className: 'muse-agent-card-meta' },
-          createSvgElement('code', 14),
-          domEl('span', { className: 'muse-agent-tool-pill', text: parsed.tool }),
+          createSvgElement('code', 13),
+          domEl('span', { className: 'muse-agent-tool-pill', text: parsed.tool.replace(/^run_/, '') }),
           domEl('span', { className: 'muse-agent-summary', text: formatActionSummary(parsed.action, parsed.tool) })
         ),
-        domEl('div', { className: 'muse-agent-actions' }, statusEl, runBtn, sendBtn)
+        statusEl
       ),
+      domEl('div', { className: 'muse-agent-actions' }, runBtn, sendBtn),
       outputEl
     );
 
@@ -7742,7 +7764,7 @@ function injectExportButton() {}
         statusEl.className = `muse-agent-status ${ok ? 'ok' : 'err'}`;
         statusEl.textContent = res && res.blocked ? tt.localAgentBlocked : (ok ? tt.localAgentDone : tt.localAgentError);
         const displayOut = res
-          ? (res.stdout || res.content || (res.items ? JSON.stringify(res.items, null, 2) : '') || res.stderr || res.error || JSON.stringify(res, null, 2))
+          ? (res.stdout || res.content || (res.items ? JSON.stringify(res.items, null, 2) : '') || res.stderr || res.error || (ok ? `(OK · código ${res.exitCode ?? 0}, sem saída de texto)` : JSON.stringify(res, null, 2)))
           : 'No response';
         outputEl.textContent = displayOut;
         outputEl.style.display = 'block';
